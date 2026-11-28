@@ -93,7 +93,7 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 
 2. **Install dependencies:**
    ```bash
-   pip install requirements.txt
+   pip install -r requirements.txt
    ```
 
 3. **Run the RDF lifting pipeline:**
