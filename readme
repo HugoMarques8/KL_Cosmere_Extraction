@@ -1,0 +1,114 @@
+# Cosmere Semantic Knowledge Graph (RDF Lifting Pipeline)
+
+A reproducible Python pipeline that lifts semi-structured tabular data from Brandon Sanderson's **Cosmere** universe into an **RDF/OWL Knowledge Graph** serialized in Turtle (`.ttl`). Built for semantic querying via **SPARQL** and designed as a structured foundation for future **GraphRAG** (Retrieval-Augmented Generation) integration.
+
+---
+
+## Project Overview
+
+This project transforms raw CSV records into a connected, schema-governed semantic graph by separating **ontological rules (TBox)** from **instance facts (ABox)** and reusing established Semantic Web vocabularies alongside custom domain terms.
+
+### Core Objectives
+* **Semantic Lifting:** Convert flat tabular data (`planets`, `books`, `characters`, `connections`) into unambiguous RDF triples.
+* **Ontology Modeling (TBox + ABox):** Define explicit `OWL`/`RDFS` class hierarchies, object properties, and datatype constraints alongside instance assertions.
+* **Entity Resolution & Normalization:** Clean naming inconsistencies, bilingual titles, and non-entity placeholders prior to URI minting to prevent broken links and duplicate nodes.
+* **GraphRAG Readiness:** Maintain clean multi-hop entity relationships and textual descriptions to support grounded retrieval in later stages.
+
+---
+
+## Ontology & Namespace Architecture
+
+### Namespaces
+| Prefix | URI | Purpose |
+| :--- | :--- | :--- |
+| `cosmere:` | `http://example.org/cosmere/ontology#` | Custom domain classes, properties, and relation predicates |
+| `res:` | `http://example.org/cosmere/resource/` | Minted instance URIs (`character/`, `planet/`, `book/`, `entity/`) |
+| `foaf:` | `http://xmlns.com/foaf/0.1/` | Person alignment (`foaf:Person`, `foaf:name`) |
+| `schema:` | `http://schema.org/` | Place, Book, and metadata alignment (`schema:Place`, `schema:Book`, `schema:wordCount`) |
+| `dcterms:` | `http://purl.org/dc/terms/` | Titles and lore descriptions (`dcterms:title`, `dcterms:description`) |
+| `owl:` / `rdfs:` | W3C OWL & RDFS | Class definitions, `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, and labels |
+
+### Core Classes & Properties
+* **Classes:**
+  * `cosmere:Character` (`rdfs:subClassOf foaf:Person`)
+  * `cosmere:Planet` (`rdfs:subClassOf schema:Place`)
+  * `schema:Book`
+* **Object Properties:**
+  * `cosmere:homeworld` (`cosmere:Character` $\rightarrow$ `cosmere:Planet`)
+  * `cosmere:introducedIn` (`cosmere:Character` $\rightarrow$ `schema:Book`)
+  * Dynamic relation predicates minted from the connections graph (typed as `owl:ObjectProperty`)
+* **Datatype Properties:**
+  * `cosmere:species` (`xsd:string`)
+  * `cosmere:isWorldhopper` (`xsd:boolean`)
+  * `schema:wordCount` (`xsd:integer`)
+
+---
+
+## Data Normalization & URI Minting
+
+To ensure reliable cross-file linking, entities are normalized before deterministic URI generation (`res:{category}/{clean_identifier}`):
+
+* **Categorized URI Paths:** Entities are separated into `res:character/`, `res:planet/`, `res:book/`, and `res:entity/` to prevent cross-type URI collisions.
+* **Planet Normalization:** Standardizes casing (e.g., `"roshar"` $\rightarrow$ `"Roshar"`) and filters out non-planet concepts (`"Unknown"`, `"Cosmere"`, `"Silverlight"`, `"Cube"`).
+* **Book Title Normalization:** Strips parenthetical bilingual translations (e.g., `"The Way of Kings (El camino de los reyes)"` $\rightarrow$ `"The Way of Kings"`) so character introduction links align with book records.
+* **Null & Placeholder Filtering:** Ignores empty strings, `NaN`, `"None"`, and `"[]"`.
+
+---
+
+## Repository Structure
+
+```text
+.
+├── dataset/
+│   └── csv/
+│       ├── cosmere_planets_systems.csv
+│       ├── cosmere_books.csv
+│       ├── cosmere_characters.csv
+│       └── cosmere_connections_graph.csv
+├── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
+├── query_kg.py                  # SPARQL verification & analytical queries
+├── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+* Python 3.10+
+* `pandas` and `rdflib`
+
+### Setup & Execution
+1. **Create and activate a virtual environment:**
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate        # bash/zsh
+   # source .venv/bin/activate.fish # fish shell
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   pip install pandas rdflib
+   ```
+
+3. **Run the RDF lifting pipeline:**
+   ```bash
+   python lift_to_rdf.py
+   ```
+   This parses the core CSV files, constructs the TBox and ABox triples, and serializes the output to `cosmere_knowledge_graph.ttl`.
+
+4. **Query the graph with SPARQL:**
+   ```bash
+   python query_kg.py
+   ```
+
+---
+
+## Roadmap
+
+- [x] **Phase 1 (Checkpoint 1):** Lift core entities (`Planets`, `Books`, `Characters`, `Connections`) into RDF Turtle and validate multi-hop SPARQL queries.
+- [ ] **Phase 2 (TBox & URI Refactoring):** Formalize explicit `OWL`/`RDFS` class and property axioms and separate URI namespaces (`character/`, `planet/`, `book/`).
+- [ ] **Phase 3 (Schema & Dataset Expansion):** Integrate additional dataset tables (magic systems, shards, organizations, and JSON lore/text sources) while maintaining entity alignment.
+- [ ] **Phase 4 (GraphRAG Integration):** Build a hybrid retrieval layer combining SPARQL subgraph extraction with semantic search over lore descriptions and quotes.
