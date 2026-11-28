@@ -65,9 +65,12 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 │       ├── cosmere_books.csv
 │       ├── cosmere_characters.csv
 │       └── cosmere_connections_graph.csv
-├── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
-├── query_kg.py                  # SPARQL verification & analytical queries
-├── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
+├── src/
+│   └── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
+│   └── query_kg.py                  # SPARQL verification & analytical queries
+│   └── data_set.py                  # Download the dataset in case of it not being present
+│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
+│   └── requirements.txt             # Required dependencies to be installed in the enviroment
 ├── .gitignore
 └── README.md
 ```
@@ -90,7 +93,7 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 
 2. **Install dependencies:**
    ```bash
-   pip install pandas rdflib
+   pip install requirements.txt
    ```
 
 3. **Run the RDF lifting pipeline:**
