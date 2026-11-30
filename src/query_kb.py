@@ -2,7 +2,7 @@ from rdflib import Graph
 
 g = Graph()
 print("Parsing TTL graph...")
-g.parse("cosmere_knowledge_graph.ttl", format="turtle")
+g.parse("knowledge/cosmere_knowledge_graph.ttl", format="turtle")
 print(f"Graph loaded successfully with {len(g)} triples.")
 
 query = """

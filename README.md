@@ -65,14 +65,15 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 │       ├── cosmere_books.csv
 │       ├── cosmere_characters.csv
 │       └── cosmere_connections_graph.csv
+├── knowledge/
+│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
 ├── src/
+│   └── data_set.py                  # Download the dataset in case of it not being present
 │   └── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
 │   └── query_kg.py                  # SPARQL verification & analytical queries
-│   └── data_set.py                  # Download the dataset in case of it not being present
-│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
-│   └── requirements.txt             # Required dependencies to be installed in the enviroment
 ├── .gitignore
-└── README.md
+├── README.md             
+└── requirements.txt
 ```
 
 ---
@@ -96,15 +97,21 @@ To ensure reliable cross-file linking, entities are normalized before determinis
    pip install -r requirements.txt
    ```
 
-3. **Run the RDF lifting pipeline:**
+3. **Run dataset downloader**
    ```bash
-   python lift_to_rdf.py
+   python src/data_set.py
+   ```
+   This downloads the data_set into the dataset folder in case of it not being present
+
+4. **Run the RDF lifting pipeline:**
+   ```bash
+   python src/lift_to_rdf.py
    ```
    This parses the core CSV files, constructs the TBox and ABox triples, and serializes the output to `cosmere_knowledge_graph.ttl`.
 
-4. **Query the graph with SPARQL:**
+5. **Query the graph with SPARQL:**
    ```bash
-   python query_kg.py
+   python src/query_kg.py
    ```
 
 ---

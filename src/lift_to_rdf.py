@@ -3,6 +3,7 @@ import re
 import pandas as pd
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, OWL, XSD, URIRef
 from rdflib.namespace import FOAF, DCTERMS
+from pathlib import Path
 
 g = Graph()
 COSMERE = Namespace("http://example.org/cosmere/ontology#")
@@ -15,6 +16,10 @@ g.bind("schema", SCHEMA)
 g.bind("foaf", FOAF)
 g.bind("dcterms", DCTERMS)
 
+def mint_uri(category: str, identifier: str) -> URIRef:
+    clean = re.sub(r"[^a-zA-Z0-9_-]", "_", str(identifier).strip())
+    clean = re.sub(r"_+", "_", clean).strip("_")
+    return RES[f"{category}/{clean}"]
 
 def is_valid(val) -> bool:
     return pd.notna(val) and str(val).strip() not in ("", "None", "nan", "[]")
@@ -33,7 +38,8 @@ def normalize_book_title(title):
     clean = re.sub(r"\s*\(.*?\)", "", str(title))
     return clean.strip()
 
-base_csv = "./dataset/csv"
+project_root = Path(__file__).resolve().parent.parent
+base_csv = project_root / "dataset" / "csv"
 
 print("Lifting planets...")
 planets_df = pd.read_csv(os.path.join(base_csv, "cosmere_planets_systems.csv"))
@@ -101,6 +107,6 @@ for _, row in links_df.iterrows():
     pred_clean = re.sub(r"[^a-zA-Z0-9_-]", "_", str(row["relation"]).strip())
     g.add((source_uri, COSMERE[pred_clean], target_uri))
 
-output_path = "cosmere_knowledge_graph.ttl"
+output_path = "knowledge/cosmere_knowledge_graph.ttl"
 g.serialize(destination=output_path, format="turtle")
 print(f"Knowledge graph serialized to {output_path} with {len(g)} triples.")
