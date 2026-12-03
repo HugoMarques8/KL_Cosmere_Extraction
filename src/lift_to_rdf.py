@@ -18,6 +18,23 @@ g.bind("dcterms", DCTERMS)
 g.bind("owl", OWL)
 g.bind("rdfs",RDFS)
 
+def strip_parentheses(text):
+    if not is_valid(text):
+        return None
+    cleaned = re.sub(r"\s*\(.*?\)","",str(text)).strip()
+    return cleaned if cleaned else None
+
+def resolve_character_uri(raw_name):
+    if not is_valid(raw_name):
+        return None
+    cleaned = strip_parentheses(raw_name) or str(raw_name).strip()
+    if cleaned in known_characters:
+        return mint_uri("character", cleaned)
+    for known in known_characters:
+        if cleaned == known or cleaned.startswith(known + " "):
+            return mint_uri("character", known)
+    return mint_uri("character", cleaned)
+
 def mint_uri(category: str, identifier: str) -> URIRef:
     clean = re.sub(r"[^a-zA-Z0-9_-]", "_", str(identifier).strip())
     clean = re.sub(r"_+", "_", clean).strip("_")
@@ -74,7 +91,7 @@ g.add((COSMERE.species, RDFS.range, XSD.string))
 g.add((COSMERE.species, RDFS.label, Literal("species", lang="en")))
 
 g.add((COSMERE.isWorldhopper, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.isWorldhopper, RDFS.domain, SCHEMA.Character))
+g.add((COSMERE.isWorldhopper, RDFS.domain, COSMERE.Character))
 g.add((COSMERE.isWorldhopper, RDFS.range, XSD.boolean))
 g.add((COSMERE.isWorldhopper, RDFS.label, Literal("is worldhopper", lang="en")))
 
@@ -82,6 +99,47 @@ g.add((COSMERE.wordCount, RDF.type, OWL.DatatypeProperty))
 g.add((COSMERE.wordCount, RDFS.domain, SCHEMA.Book))
 g.add((COSMERE.wordCount, RDFS.range, XSD.integer))
 g.add((COSMERE.wordCount, RDFS.label, Literal("word count", lang="en")))
+
+g.add((COSMERE.Organization, RDF.type, OWL.Class))
+g.add((COSMERE.Organization, RDFS.subClassOf, SCHEMA.Organization))
+g.add((COSMERE.Organization, RDFS.label, Literal("Cosmere Organization", lang="en")))
+
+g.add((COSMERE.InvestitureConcept, RDF.type, OWL.Class))
+g.add((COSMERE.InvestitureConcept, RDFS.label, Literal("Investiture Concept", lang="en")))
+
+g.add((COSMERE.Quote, RDF.type, OWL.Class))
+g.add((COSMERE.Quote, RDFS.subClassOf, SCHEMA.Quotation))
+g.add((COSMERE.Quote, RDFS.label, Literal("Cosmere Quote", lang="en")))
+
+g.add((COSMERE.inWorld, RDF.type, OWL.ObjectProperty))
+g.add((COSMERE.inWorld, RDFS.domain, COSMERE.Organization))
+g.add((COSMERE.inWorld, RDFS.range, COSMERE.Planet))
+g.add((COSMERE.inWorld, RDFS.label, Literal("in world", lang="en")))
+
+g.add((COSMERE.purposeIdeology, RDF.type, OWL.DatatypeProperty))
+g.add((COSMERE.purposeIdeology, RDFS.domain, COSMERE.Organization))
+g.add((COSMERE.purposeIdeology, RDFS.range, XSD.string))
+g.add((COSMERE.purposeIdeology, RDFS.label, Literal("purpose or ideology", lang="en")))
+
+g.add((COSMERE.realm, RDF.type, OWL.DatatypeProperty))
+g.add((COSMERE.realm, RDFS.domain, COSMERE.InvestitureConcept))
+g.add((COSMERE.realm, RDFS.range, XSD.string))
+g.add((COSMERE.realm, RDFS.label, Literal("cosmere realm", lang="en")))
+
+g.add((COSMERE.spokenBy, RDF.type, OWL.ObjectProperty))
+g.add((COSMERE.spokenBy, RDFS.domain, COSMERE.Quote))
+g.add((COSMERE.spokenBy, RDFS.range, COSMERE.Character))
+g.add((COSMERE.spokenBy, RDFS.label, Literal("spoken by", lang="en")))
+
+g.add((COSMERE.spokenInBook, RDF.type, OWL.ObjectProperty))
+g.add((COSMERE.spokenInBook, RDFS.domain, COSMERE.Quote))
+g.add((COSMERE.spokenInBook, RDFS.range, SCHEMA.Book))
+g.add((COSMERE.spokenInBook, RDFS.label, Literal("spoken in book", lang="en")))
+
+g.add((COSMERE.moment, RDF.type, OWL.DatatypeProperty))
+g.add((COSMERE.moment, RDFS.domain, COSMERE.Quote))
+g.add((COSMERE.moment, RDFS.range, XSD.string))
+g.add((COSMERE.moment, RDFS.label, Literal("ideal or moment", lang="en")))
 
 project_root = Path(__file__).resolve().parent.parent
 base_csv = project_root / "dataset" / "csv"
@@ -110,7 +168,7 @@ for _, row in books_df.iterrows():
     if is_valid(row.get("series_saga")):
         g.add((book_uri, SCHEMA.isPartOf, Literal(row["series_saga"])))
     if is_valid(row.get("word_count")):
-        g.add((book_uri, SCHEMA.wordCount, Literal(int(row["word_count"]), datatype=XSD.integer)))
+        g.add((book_uri, COSMERE.wordCount, Literal(int(row["word_count"]), datatype=XSD.integer)))
     
 print("Lifting characters...")
 known_characters = set()
@@ -145,7 +203,7 @@ for _, row in links_df.iterrows():
     if not is_valid(row.get("source")) or not is_valid(row.get("target")) or not is_valid(row.get("relation")):
         continue
     source_name = str(row["source"]).strip()
-    source_uri = mint_uri("character", source_name) if source_name in known_characters else mint_uri("entirty", source_name)
+    source_uri = mint_uri("character", source_name) if source_name in known_characters else mint_uri("entity", source_name)
 
     target_type = str(row["target_type"])
     target_clean = row["target"]
@@ -171,6 +229,67 @@ for _, row in links_df.iterrows():
         declared_relations.add(pred_uri)
     
     g.add((source_uri, pred_uri, target_uri))
+
+print("Lifting organizations...")
+orgs_df = pd.read_csv(os.path.join(base_csv, "cosmere_organizations.csv"))
+for _, row in orgs_df.iterrows():
+    if not is_valid(row.get("name")):
+        continue
+    org_name = str(row["name"]).strip()
+    org_uri = mint_uri("organization", org_name)
+    g.add((org_uri, RDF.type, COSMERE.Organization))
+    g.add((org_uri, SCHEMA.name, Literal(org_name, datatype=XSD.string)))
+    
+    world_val = normalize_planet(row.get("world"))
+    if world_val:
+        g.add((org_uri, COSMERE.inWorld, mint_uri("planet", world_val)))
+    elif is_valid(row.get("world")):
+        g.add((org_uri, COSMERE.realm, Literal(str(row["world"]).strip())))
+
+    if is_valid(row.get("purpose_ideology")):
+        g.add((org_uri, COSMERE.purposeIdeology, Literal(str(row["purpose_ideology"]).strip(), lang="en")))
+    if is_valid(row.get("description")):
+        g.add((org_uri, DCTERMS.description, Literal(str(row["description"]).strip(), lang="en")))
+    if is_valid(row.get("coppermind_url")):
+        g.add((org_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip())))
+
+print("Lifting investiture glossary...")
+glossary_df = pd.read_csv(os.path.join(base_csv, "cosmere_investiture_glossary.csv"))
+for _, row in glossary_df.iterrows():
+    concept_name = strip_parentheses(row.get("concept_term"))
+    if not concept_name:
+        continue
+    concept_uri = mint_uri("concept", concept_name)
+    g.add((concept_uri, RDF.type, COSMERE.InvestitureConcept))
+    g.add((concept_uri, SCHEMA.name, Literal(concept_name, datatype=XSD.string)))
+
+    if is_valid(row.get("cosmere_realm")):
+        g.add((concept_uri, COSMERE.realm, Literal(str(row["cosmere_realm"]).strip())))
+    if is_valid(row.get("definition")):
+        g.add((concept_uri, DCTERMS.description, Literal(str(row["definition"]).strip(), lang="en")))
+
+print("Lifting characters quotes and dialogues...")
+quotes_df = pd.read_csv(os.path.join(base_csv, "cosmere_character_quotes_and_dialogues.csv"))
+for _, row in quotes_df.iterrows():
+    if not is_valid(row.get("quote_id")) or not is_valid(row.get("quote_text")):
+        continue
+    quote_id = str(row["quote_id"]).strip()
+    quote_uri = mint_uri("quote", quote_id)
+    g.add((quote_uri, RDF.type, COSMERE.Quote))
+    g.add((quote_uri, SCHEMA.text, Literal(str(row["quote_text"]).strip(), lang="en")))
+
+    if is_valid(row.get("ideal_or_moment")):
+        g.add((quote_uri, COSMERE.moment, Literal(str(row["ideal_or_moment"]).strip(), lang="en")))
+    if is_valid(row.get("context")):
+        g.add((quote_uri, DCTERMS.description, Literal(str(row["context"]).strip(), lang="en")))
+    
+    char_uri = resolve_character_uri(row.get("character"))
+    if char_uri:
+        g.add((quote_uri, COSMERE.spokenBy, char_uri))
+    
+    book_title = normalize_book_title(row.get("book"))
+    if book_title:
+        g.add((quote_uri, COSMERE.spokenInBook, mint_uri("book", book_title)))
 
 output_path = "knowledge/cosmere_knowledge_graph.ttl"
 g.serialize(destination=output_path, format="turtle")

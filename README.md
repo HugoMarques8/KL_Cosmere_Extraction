@@ -65,6 +65,9 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 │       ├── cosmere_books.csv
 │       ├── cosmere_characters.csv
 │       └── cosmere_connections_graph.csv
+│       └── cosmere_character_quotes_and_dialogues.csv
+│       └── cosmere_investiture_glossary.csv
+│       └── cosmere_organizations.csv
 ├── knowledge/
 │   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
 ├── src/
@@ -119,6 +122,6 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 ## Roadmap
 
 - [x] **Phase 1 (Checkpoint 1):** Lift core entities (`Planets`, `Books`, `Characters`, `Connections`) into RDF Turtle and validate multi-hop SPARQL queries.
-- [ ] **Phase 2 (TBox & URI Refactoring):** Formalize explicit `OWL`/`RDFS` class and property axioms and separate URI namespaces (`character/`, `planet/`, `book/`).
-- [ ] **Phase 3 (Schema & Dataset Expansion):** Integrate additional dataset tables (magic systems, shards, organizations, and JSON lore/text sources) while maintaining entity alignment.
+- [x] **Phase 2 (TBox & URI Refactoring):** Formalize explicit `OWL`/`RDFS` class and property axioms and separate URI namespaces (`character/`, `planet/`, `book/`).
+- [X] **Phase 3 (Schema & Dataset Expansion):** Integrate additional dataset tables (magic systems, shards, organizations, and JSON lore/text sources) while maintaining entity alignment.
 - [ ] **Phase 4 (GraphRAG Integration):** Build a hybrid retrieval layer combining SPARQL subgraph extraction with semantic search over lore descriptions and quotes.

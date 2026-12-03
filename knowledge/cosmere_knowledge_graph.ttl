@@ -23,6 +23,11 @@ cosmere:homeworld a owl:ObjectProperty ;
     rdfs:domain cosmere:Character ;
     rdfs:range cosmere:Planet .
 
+cosmere:inWorld a owl:ObjectProperty ;
+    rdfs:label "in world"@en ;
+    rdfs:domain cosmere:Organization ;
+    rdfs:range cosmere:Planet .
+
 cosmere:introducedIn a owl:ObjectProperty ;
     rdfs:label "introduced in"@en ;
     rdfs:domain cosmere:Character ;
@@ -30,13 +35,38 @@ cosmere:introducedIn a owl:ObjectProperty ;
 
 cosmere:isWorldhopper a owl:DatatypeProperty ;
     rdfs:label "is worldhopper"@en ;
-    rdfs:domain schema1:Character ;
+    rdfs:domain cosmere:Character ;
     rdfs:range xsd:boolean .
+
+cosmere:moment a owl:DatatypeProperty ;
+    rdfs:label "ideal or moment"@en ;
+    rdfs:domain cosmere:Quote ;
+    rdfs:range xsd:string .
+
+cosmere:purposeIdeology a owl:DatatypeProperty ;
+    rdfs:label "purpose or ideology"@en ;
+    rdfs:domain cosmere:Organization ;
+    rdfs:range xsd:string .
+
+cosmere:realm a owl:DatatypeProperty ;
+    rdfs:label "cosmere realm"@en ;
+    rdfs:domain cosmere:InvestitureConcept ;
+    rdfs:range xsd:string .
 
 cosmere:species a owl:DatatypeProperty ;
     rdfs:label "species"@en ;
     rdfs:domain cosmere:Character ;
     rdfs:range xsd:string .
+
+cosmere:spokenBy a owl:ObjectProperty ;
+    rdfs:label "spoken by"@en ;
+    rdfs:domain cosmere:Quote ;
+    rdfs:range cosmere:Character .
+
+cosmere:spokenInBook a owl:ObjectProperty ;
+    rdfs:label "spoken in book"@en ;
+    rdfs:domain cosmere:Quote ;
+    rdfs:range schema1:Book .
 
 cosmere:wordCount a owl:DatatypeProperty ;
     rdfs:label "word count"@en ;
@@ -44,159 +74,159 @@ cosmere:wordCount a owl:DatatypeProperty ;
     rdfs:range xsd:integer .
 
 <http://example.org/cosmere/resource/book/A_Memory_of_Light> a schema1:Book ;
+    cosmere:wordCount 353906 ;
     dcterms:title "A Memory of Light" ;
-    schema1:isPartOf "The Wheel of Time (Book 14 - Series Climax)" ;
-    schema1:wordCount 353906 .
+    schema1:isPartOf "The Wheel of Time (Book 14 - Series Climax)" .
 
 <http://example.org/cosmere/resource/book/Bastille_vs_the_Evil_Librarians> a schema1:Book ;
+    cosmere:wordCount 68000 ;
     dcterms:title "Bastille vs. the Evil Librarians" ;
-    schema1:isPartOf "Alcatraz (Book 6 - Series Finale)" ;
-    schema1:wordCount 68000 .
+    schema1:isPartOf "Alcatraz (Book 6 - Series Finale)" .
 
 <http://example.org/cosmere/resource/book/Calamity> a schema1:Book ;
+    cosmere:wordCount 118000 ;
     dcterms:title "Calamity" ;
-    schema1:isPartOf "The Reckoners (Book 3 - Trilogy Finale)" ;
-    schema1:wordCount 118000 .
+    schema1:isPartOf "The Reckoners (Book 3 - Trilogy Finale)" .
 
 <http://example.org/cosmere/resource/book/Creative_Writing_Course> a schema1:Book ;
+    cosmere:wordCount 45000 ;
     dcterms:title "Creative Writing Course" ;
-    schema1:isPartOf "Non-Fiction / Masterclass Guide" ;
-    schema1:wordCount 45000 .
+    schema1:isPartOf "Non-Fiction / Masterclass Guide" .
 
 <http://example.org/cosmere/resource/book/Cytonic> a schema1:Book ;
+    cosmere:wordCount 115000 ;
     dcterms:title "Cytonic" ;
-    schema1:isPartOf "Cytoverse (Book 3)" ;
-    schema1:wordCount 115000 .
+    schema1:isPartOf "Cytoverse (Book 3)" .
 
 <http://example.org/cosmere/resource/book/Defending_Elysium> a schema1:Book ;
+    cosmere:wordCount 18000 ;
     dcterms:title "Defending Elysium" ;
-    schema1:isPartOf "Cytoverse (Prequel Novella)" ;
-    schema1:wordCount 18000 .
+    schema1:isPartOf "Cytoverse (Prequel Novella)" .
 
 <http://example.org/cosmere/resource/book/Defiant> a schema1:Book ;
+    cosmere:wordCount 130000 ;
     dcterms:title "Defiant" ;
-    schema1:isPartOf "Cytoverse (Book 4 - Series Finale)" ;
-    schema1:wordCount 130000 .
+    schema1:isPartOf "Cytoverse (Book 4 - Series Finale)" .
 
 <http://example.org/cosmere/resource/book/Firefight> a schema1:Book ;
+    cosmere:wordCount 115000 ;
     dcterms:title "Firefight" ;
-    schema1:isPartOf "The Reckoners (Book 2)" ;
-    schema1:wordCount 115000 .
+    schema1:isPartOf "The Reckoners (Book 2)" .
 
 <http://example.org/cosmere/resource/book/Firstborn_UPC_Science_Fiction_Award> a schema1:Book ;
+    cosmere:wordCount 16000 ;
     dcterms:title "Firstborn / UPC Science Fiction Award" ;
-    schema1:isPartOf "Standalone Sci-Fi Novelette" ;
-    schema1:wordCount 16000 .
+    schema1:isPartOf "Standalone Sci-Fi Novelette" .
 
 <http://example.org/cosmere/resource/book/Infinity_Blade_Awakening> a schema1:Book ;
+    cosmere:wordCount 24000 ;
     dcterms:title "Infinity Blade: Awakening" ;
-    schema1:isPartOf "Infinity Blade (Novella 1)" ;
-    schema1:wordCount 24000 .
+    schema1:isPartOf "Infinity Blade (Novella 1)" .
 
 <http://example.org/cosmere/resource/book/Infinity_Blade_Redemption> a schema1:Book ;
+    cosmere:wordCount 33000 ;
     dcterms:title "Infinity Blade: Redemption" ;
-    schema1:isPartOf "Infinity Blade (Novella 2)" ;
-    schema1:wordCount 33000 .
+    schema1:isPartOf "Infinity Blade (Novella 2)" .
 
 <http://example.org/cosmere/resource/book/Legion_The_Many_Lives_of_Stephen_Leeds> a schema1:Book ;
+    cosmere:wordCount 92000 ;
     dcterms:title "Legion: The Many Lives of Stephen Leeds" ;
-    schema1:isPartOf "Legion (Omnibus / Complete Trilogy)" ;
-    schema1:wordCount 92000 .
+    schema1:isPartOf "Legion (Omnibus / Complete Trilogy)" .
 
 <http://example.org/cosmere/resource/book/Mistborn_The_Hero_of_Ages> a schema1:Book ;
+    cosmere:wordCount 244201 ;
     dcterms:title "Mistborn: The Hero of Ages" ;
-    schema1:isPartOf "Mistborn Era 1 (Book 3)" ;
-    schema1:wordCount 244201 .
+    schema1:isPartOf "Mistborn Era 1 (Book 3)" .
 
 <http://example.org/cosmere/resource/book/Mistborn_The_Well_of_Ascension> a schema1:Book ;
+    cosmere:wordCount 245647 ;
     dcterms:title "Mistborn: The Well of Ascension" ;
-    schema1:isPartOf "Mistborn Era 1 (Book 2)" ;
-    schema1:wordCount 245647 .
+    schema1:isPartOf "Mistborn Era 1 (Book 2)" .
 
 <http://example.org/cosmere/resource/book/Perfect_State> a schema1:Book ;
+    cosmere:wordCount 25000 ;
     dcterms:title "Perfect State" ;
-    schema1:isPartOf "Standalone Novella" ;
-    schema1:wordCount 25000 .
+    schema1:isPartOf "Standalone Novella" .
 
 <http://example.org/cosmere/resource/book/Skyward> a schema1:Book ;
+    cosmere:wordCount 140224 ;
     dcterms:title "Skyward" ;
-    schema1:isPartOf "Cytoverse (Book 1)" ;
-    schema1:wordCount 140224 .
+    schema1:isPartOf "Cytoverse (Book 1)" .
 
 <http://example.org/cosmere/resource/book/Skyward_Flight_Collection> a schema1:Book ;
+    cosmere:wordCount 125000 ;
     dcterms:title "Skyward Flight Collection" ;
-    schema1:isPartOf "Cytoverse (Novellas 2.1, 2.2, 2.3)" ;
-    schema1:wordCount 125000 .
+    schema1:isPartOf "Cytoverse (Novellas 2.1, 2.2, 2.3)" .
 
 <http://example.org/cosmere/resource/book/Songs_of_the_Dead_Dreamer> a schema1:Book ;
+    cosmere:wordCount 65000 ;
     dcterms:title "Songs of the Dead / Dreamer" ;
-    schema1:isPartOf "Standalone Fantasy / Urban Fantasy" ;
-    schema1:wordCount 65000 .
+    schema1:isPartOf "Standalone Fantasy / Urban Fantasy" .
 
 <http://example.org/cosmere/resource/book/Starsight> a schema1:Book ;
+    cosmere:wordCount 133200 ;
     dcterms:title "Starsight" ;
-    schema1:isPartOf "Cytoverse (Book 2)" ;
-    schema1:wordCount 133200 .
+    schema1:isPartOf "Cytoverse (Book 2)" .
 
 <http://example.org/cosmere/resource/book/Steelheart> a schema1:Book ;
+    cosmere:wordCount 112000 ;
     dcterms:title "Steelheart" ;
-    schema1:isPartOf "The Reckoners (Book 1)" ;
-    schema1:wordCount 112000 .
+    schema1:isPartOf "The Reckoners (Book 1)" .
 
 <http://example.org/cosmere/resource/book/Superthief_Snapshot> a schema1:Book ;
+    cosmere:wordCount 26000 ;
     dcterms:title "Superthief / Snapshot" ;
-    schema1:isPartOf "Standalone Sci-Fi Novella" ;
-    schema1:wordCount 26000 .
+    schema1:isPartOf "Standalone Sci-Fi Novella" .
 
 <http://example.org/cosmere/resource/book/The_Dark_Talent> a schema1:Book ;
+    cosmere:wordCount 75000 ;
     dcterms:title "The Dark Talent" ;
-    schema1:isPartOf "Alcatraz (Book 5)" ;
-    schema1:wordCount 75000 .
+    schema1:isPartOf "Alcatraz (Book 5)" .
 
 <http://example.org/cosmere/resource/book/The_Frugal_Wizard_s_Handbook_for_Surviving_Medieval_England> a schema1:Book ;
+    cosmere:wordCount 91520 ;
     dcterms:title "The Frugal Wizard's Handbook for Surviving Medieval England" ;
-    schema1:isPartOf "Secret Projects (SP2) / Standalone" ;
-    schema1:wordCount 91520 .
+    schema1:isPartOf "Secret Projects (SP2) / Standalone" .
 
 <http://example.org/cosmere/resource/book/The_Gathering_Storm> a schema1:Book ;
+    cosmere:wordCount 303630 ;
     dcterms:title "The Gathering Storm" ;
-    schema1:isPartOf "The Wheel of Time (Book 12)" ;
-    schema1:wordCount 303630 .
+    schema1:isPartOf "The Wheel of Time (Book 12)" .
 
 <http://example.org/cosmere/resource/book/The_Knights_of_Crystallia> a schema1:Book ;
+    cosmere:wordCount 70000 ;
     dcterms:title "The Knights of Crystallia" ;
-    schema1:isPartOf "Alcatraz (Book 3)" ;
-    schema1:wordCount 70000 .
+    schema1:isPartOf "Alcatraz (Book 3)" .
 
 <http://example.org/cosmere/resource/book/The_Rithmatist> a schema1:Book ;
+    cosmere:wordCount 105000 ;
     dcterms:title "The Rithmatist" ;
-    schema1:isPartOf "The Rithmatist (Book 1)" ;
-    schema1:wordCount 105000 .
+    schema1:isPartOf "The Rithmatist (Book 1)" .
 
 <http://example.org/cosmere/resource/book/The_Scrivener_s_Bones> a schema1:Book ;
+    cosmere:wordCount 65000 ;
     dcterms:title "The Scrivener's Bones" ;
-    schema1:isPartOf "Alcatraz (Book 2)" ;
-    schema1:wordCount 65000 .
+    schema1:isPartOf "Alcatraz (Book 2)" .
 
 <http://example.org/cosmere/resource/book/The_Shattered_Lenses> a schema1:Book ;
+    cosmere:wordCount 72000 ;
     dcterms:title "The Shattered Lenses" ;
-    schema1:isPartOf "Alcatraz (Book 4)" ;
-    schema1:wordCount 72000 .
+    schema1:isPartOf "Alcatraz (Book 4)" .
 
 <http://example.org/cosmere/resource/book/The_Stormlight_Archive_Pocket_Guide> a schema1:Book ;
+    cosmere:wordCount 25000 ;
     dcterms:title "The Stormlight Archive: Pocket Guide" ;
-    schema1:isPartOf "The Stormlight Archive (Companion / Guide)" ;
-    schema1:wordCount 25000 .
+    schema1:isPartOf "The Stormlight Archive (Companion / Guide)" .
 
 <http://example.org/cosmere/resource/book/Towers_of_Midnight> a schema1:Book ;
+    cosmere:wordCount 327052 ;
     dcterms:title "Towers of Midnight" ;
-    schema1:isPartOf "The Wheel of Time (Book 13)" ;
-    schema1:wordCount 327052 .
+    schema1:isPartOf "The Wheel of Time (Book 13)" .
 
 <http://example.org/cosmere/resource/book/White_Sand_Vol_1-3> a schema1:Book ;
+    cosmere:wordCount 120000 ;
     dcterms:title "White Sand Vol. 1-3" ;
-    schema1:isPartOf "White Sand Omnibus" ;
-    schema1:wordCount 120000 .
+    schema1:isPartOf "White Sand Omnibus" .
 
 <http://example.org/cosmere/resource/character/121> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
@@ -3183,21 +3213,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:isWorldhopper false ;
     cosmere:species "Human" ;
     foaf:name "Dali" .
-
-<http://example.org/cosmere/resource/character/Dalinar_Kholin> a cosmere:Character ;
-    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Knights_Radiant_Bondsmiths>,
-        <http://example.org/cosmere/resource/entity/army> ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Shardbearer_formerly>,
-        <http://example.org/cosmere/resource/entity/Sliver>,
-        <http://example.org/cosmere/resource/entity/bondsmith>,
-        <http://example.org/cosmere/resource/entity/oldmagic>,
-        <http://example.org/cosmere/resource/entity/shard_formerly> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    foaf:name "Dalinar Kholin" .
 
 <http://example.org/cosmere/resource/character/Dalinar_s_father> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
@@ -7041,26 +7056,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:species "Human" ;
     foaf:name "Hobber" .
 
-<http://example.org/cosmere/resource/character/Hoid> a cosmere:Character ;
-    cosmere:IS_WORLDHOPPER <http://example.org/cosmere/resource/entity/Cosmere_Worldhopper> ;
-    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Worldbringers>,
-        <http://example.org/cosmere/resource/entity/Worldsingers> ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Yolen> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Awakener>,
-        <http://example.org/cosmere/resource/entity/Dawnshard_formerly>,
-        <http://example.org/cosmere/resource/entity/Elantrian>,
-        <http://example.org/cosmere/resource/entity/Lightweaver_Surgebinder>,
-        <http://example.org/cosmere/resource/entity/Mistborn>,
-        <http://example.org/cosmere/resource/entity/Shardbearer>,
-        <http://example.org/cosmere/resource/entity/Yolish_Lightweaving>,
-        <http://example.org/cosmere/resource/entity/others>,
-        <http://example.org/cosmere/resource/entity/worldhopping> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Yolen> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/Elantris> ;
-    cosmere:isWorldhopper true ;
-    cosmere:species "Human" ;
-    foaf:name "Hoid" .
-
 <http://example.org/cosmere/resource/character/Holmes> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Lumar> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Lumar> ;
@@ -8548,26 +8543,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:species "Human" ;
     foaf:name "Kaise" .
 
-<http://example.org/cosmere/resource/character/Kaladin> a cosmere:Character ;
-    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Bridge_Four>,
-        <http://example.org/cosmere/resource/entity/Cobalt_Guard_formerly>,
-        <http://example.org/cosmere/resource/entity/Herald>,
-        <http://example.org/cosmere/resource/entity/Kaladin_s_squad_formerly>,
-        <http://example.org/cosmere/resource/entity/Kholinar_Wall_Guard_formerly>,
-        <http://example.org/cosmere/resource/entity/Knights_Radiant_Windrunners>,
-        <http://example.org/cosmere/resource/entity/Takers_formerly>,
-        <http://example.org/cosmere/resource/entity/army>,
-        <http://example.org/cosmere/resource/entity/army_formerly> ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Cognitive_Shadow>,
-        <http://example.org/cosmere/resource/entity/Shardbearer>,
-        <http://example.org/cosmere/resource/entity/windrunner> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    foaf:name "Kaladin" .
-
 <http://example.org/cosmere/resource/character/Kalak> a cosmere:Character ;
     cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Sons_of_Honor> ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Ashyn> ;
@@ -8907,22 +8882,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:isWorldhopper false ;
     cosmere:species "Human" ;
     foaf:name "Kellen" .
-
-<http://example.org/cosmere/resource/character/Kelsier> a cosmere:Character ;
-    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Ghostbloods>,
-        <http://example.org/cosmere/resource/entity/Kelsier_s_crew>,
-        <http://example.org/cosmere/resource/entity/Preservers> ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Cognitive_Shadow>,
-        <http://example.org/cosmere/resource/entity/Hemalurgist>,
-        <http://example.org/cosmere/resource/entity/Mistborn_formerly>,
-        <http://example.org/cosmere/resource/entity/Sliver>,
-        <http://example.org/cosmere/resource/entity/shard_formerly> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/Mistborn_The_Final_Empire> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    foaf:name "Kelsier" .
 
 <http://example.org/cosmere/resource/character/Kelsier_s_mother> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
@@ -13910,19 +13869,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:species "Human" ;
     foaf:name "Savrahalidem" .
 
-<http://example.org/cosmere/resource/character/Sazed> a cosmere:Character ;
-    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Kelsier_s_crew>,
-        <http://example.org/cosmere/resource/entity/Preservers>,
-        <http://example.org/cosmere/resource/entity/army> ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/feruchemist>,
-        <http://example.org/cosmere/resource/entity/shard> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/Mistborn_The_Final_Empire> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    foaf:name "Sazed" .
-
 <http://example.org/cosmere/resource/character/Schrib_Welfor> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
@@ -14178,19 +14124,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:isWorldhopper false ;
     cosmere:species "Human" ;
     foaf:name "Shalash" .
-
-<http://example.org/cosmere/resource/character/Shallan_Davar> a cosmere:Character ;
-    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Ghostbloods_formerly>,
-        <http://example.org/cosmere/resource/entity/Knights_Radiant_Lightweavers>,
-        <http://example.org/cosmere/resource/entity/Unseen_Court> ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Shardbearer>,
-        <http://example.org/cosmere/resource/entity/lightweaver> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    foaf:name "Shallan Davar" .
 
 <http://example.org/cosmere/resource/character/ShanVen> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Sel> ;
@@ -17815,18 +17748,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:species "Human" ;
     foaf:name "Waxillium Ladrian" .
 
-<http://example.org/cosmere/resource/character/Wayne> a cosmere:Character ;
-    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Hemalurgist>,
-        <http://example.org/cosmere/resource/entity/Mistborn>,
-        <http://example.org/cosmere/resource/entity/Skipper>,
-        <http://example.org/cosmere/resource/entity/bloodmaker_slider_twinborn_Mirage> ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Alloy_of_Law> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    foaf:name "Wayne" .
-
 <http://example.org/cosmere/resource/character/Wayne_s_mother> a cosmere:Character ;
     cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
@@ -18632,6 +18553,765 @@ cosmere:wordCount a owl:DatatypeProperty ;
     cosmere:species "Dysian Aimian" ;
     foaf:name "Zyardil" .
 
+<http://example.org/cosmere/resource/concept/Anti-Investiture> a cosmere:InvestitureConcept ;
+    cosmere:realm "Three Realms Physics" ;
+    dcterms:description "Investiture with inverted spiritual sound/frequency that annihilates corresponding normal Investiture violently on contact (e.g. Anti-Voidlight)."@en ;
+    schema1:name "Anti-Investiture"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/AonDor> a cosmere:InvestitureConcept ;
+    cosmere:realm "Sel (Dor Channeling)" ;
+    dcterms:description "Channelling the trapped Dor in the Cognitive Realm by drawing glowing geographic Aon glyphs in the air."@en ;
+    schema1:name "AonDor"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Aviar> a cosmere:InvestitureConcept ;
+    cosmere:realm "First of the Sun" ;
+    dcterms:description "A native bird that eats investiture-rich worms from Patji's Eye, developing magical talents (invisibility shielding, death warning)."@en ;
+    schema1:name "Aviar"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/BioChromatic_Breath> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual / Physical" ;
+    dcterms:description "The piece of Investiture native to every soul born on Nalthis, transferable willingly to achieve Heightenings or Awaken objects."@en ;
+    schema1:name "BioChromatic Breath"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Cognitive_Realm_Shadesmar> a cosmere:InvestitureConcept ;
+    cosmere:realm "Cognitive Realm" ;
+    dcterms:description "The realm of thought, perception, language, and concept. Land and sea are inverted; ideas and objects have cognitive souls (spren/beads)."@en ;
+    schema1:name "Cognitive Realm / Shadesmar"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Cognitive_Shadow> a cosmere:InvestitureConcept ;
+    cosmere:realm "Cognitive Realm" ;
+    dcterms:description "The deceased cognitive aspect of a soul preserved and infused with Investiture upon physical death (e.g. Kelsier, Heralds, Returned)."@en ;
+    schema1:name "Cognitive Shadow"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Compounding> a cosmere:InvestitureConcept ;
+    cosmere:realm "Allomancy & Feruchemy Fusion" ;
+    dcterms:description "Burning a Feruchemical metalmind with Allomancy to generate an exponential (10x) output of the stored feruchemical attribute."@en ;
+    schema1:name "Compounding"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Connection> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "The spiritual link binding an individual to worlds, people, cultures, languages, magic systems, and Shards."@en ;
+    schema1:name "Connection"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Dawnshard> a cosmere:InvestitureConcept ;
+    cosmere:realm "Cosmic Primal Foundation" ;
+    dcterms:description "One of four fundamental commands of creation used by the original conspirators to shatter Adonalsium."@en ;
+    schema1:name "Dawnshard"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Deadeye_Spren> a cosmere:InvestitureConcept ;
+    cosmere:realm "Cognitive Realm" ;
+    dcterms:description "A radiant spren rendered catatonic when its bonded Knight broke their Radiant oaths during the ancient Recreance."@en ;
+    schema1:name "Deadeye Spren"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Divine_Breath> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "A massive Splinter of Endowment granted to Returned souls, keeping them alive at the cost of consuming one standard Breath per week."@en ;
+    schema1:name "Divine Breath"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Fabrial> a cosmere:InvestitureConcept ;
+    cosmere:realm "Roshar Artifice" ;
+    dcterms:description "A technological device powered by a trapped spren inside an infused gemstone enclosed in metal housing (Altering, Augmenting, Conjoining)."@en ;
+    schema1:name "Fabrial"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Fortune> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "The spiritual property that grants subconscious precognition, intuition, and knowledge of where to be at the exact right time (used by Hoid)."@en ;
+    schema1:name "Fortune"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/God_Metal> a cosmere:InvestitureConcept ;
+    cosmere:realm "Physical Solidified Investiture" ;
+    dcterms:description "The physical condensation of a Shard's Investiture (e.g. Lerasium, Atium, Raysium, Harmonium, Tanavastium, Bavadinium)."@en ;
+    schema1:name "God Metal"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Heightenings> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual & Physical Enhancement" ;
+    dcterms:description "Ten tiers of supernatural perception (perfect pitch, color recognition, agelessness, instinctive Awakening) unlocked by accumulating Breaths."@en ;
+    schema1:name "Heightenings"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Hemalurgic_Decay> a cosmere:InvestitureConcept ;
+    cosmere:realm "Physical & Spiritual" ;
+    dcterms:description "The rapid loss of stolen spiritual power in a blood-soaked spike when exposed to air prior to implantation."@en ;
+    schema1:name "Hemalurgic Decay"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Identity> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "The spiritual fingerprint of a soul that prevents others from manipulating its Investiture or draining its metalminds."@en ;
+    schema1:name "Identity"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Intention> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "The conscious will and purpose required to activate Investiture and shape magical command outcomes."@en ;
+    schema1:name "Intention"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Investiture> a cosmere:InvestitureConcept ;
+    cosmere:realm "Three Realms (Fundamental Energy)" ;
+    dcterms:description "The foundational cosmic energy of the Cosmere, analogous to mass-energy. It cannot be created or destroyed, only transformed between states."@en ;
+    schema1:name "Investiture"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Luhel_Bond> a cosmere:InvestitureConcept ;
+    cosmere:realm "Physical & Cognitive Symbiosis" ;
+    dcterms:description "Parasitic/symbiotic exchange on Lumar where Aether spores consume the host's physical water to manifest crystal/verdant matter."@en ;
+    schema1:name "Luhel Bond"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Midnight_Essence> a cosmere:InvestitureConcept ;
+    cosmere:realm "Lumar / Roshar" ;
+    dcterms:description "A primal black tar-like substance capable of consuming souls and shaping itself into monstrous aggressive constructs."@en ;
+    schema1:name "Midnight Essence"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Nahel_Bond> a cosmere:InvestitureConcept ;
+    cosmere:realm "Cognitive & Physical Symbiosis" ;
+    dcterms:description "Symbiotic bond between a sapient spren and a mortal on Roshar, granting Surgebinding in exchange for physical consciousness."@en ;
+    schema1:name "Nahel Bond"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Perpendicularity> a cosmere:InvestitureConcept ;
+    cosmere:realm "Three Realms Intersect" ;
+    dcterms:description "A pool of concentrated Investiture where the Physical, Cognitive, and Spiritual Realms converge, allowing planetary worldhopping."@en ;
+    schema1:name "Perpendicularity"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Physical_Realm> a cosmere:InvestitureConcept ;
+    cosmere:realm "Physical Realm" ;
+    dcterms:description "The realm of matter, space, planets, biology, physics, and empirical observation."@en ;
+    schema1:name "Physical Realm"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Resonance> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "A unique tertiary superpower that emerges spontaneously when two distinct magic powers combine in the same soul."@en ;
+    schema1:name "Resonance"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Savantism> a cosmere:InvestitureConcept ;
+    cosmere:realm "Physical & Spiritual" ;
+    dcterms:description "Permanent biological and neurological alteration caused by drawing excessive Investiture through the spiritweb over prolonged periods."@en ;
+    schema1:name "Savantism"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Shard> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual / Cosmic" ;
+    dcterms:description "One of the sixteen infinite facets of godhood splintered from Adonalsium (e.g. Ruin, Preservation, Honor, Odium, Cultivation)."@en ;
+    schema1:name "Shard"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Soulstamping_Forgery> a cosmere:InvestitureConcept ;
+    cosmere:realm "Sel (Rose Empire)" ;
+    dcterms:description "Rewriting an object or soul's past history by carving a precise soulstamp that provides a plausible alternate past."@en ;
+    schema1:name "Soulstamping / Forgery"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Spiritual_Realm> a cosmere:InvestitureConcept ;
+    cosmere:realm "Spiritual Realm" ;
+    dcterms:description "The realm of pure Investiture, Connection, Intention, Identity, and timeless omnipresence where space and distance do not exist."@en ;
+    schema1:name "Spiritual Realm"^^xsd:string .
+
+<http://example.org/cosmere/resource/concept/Splinter> a cosmere:InvestitureConcept ;
+    cosmere:realm "Cognitive / Spiritual" ;
+    dcterms:description "A piece of a Shard's Investiture separated from the main Vessel (e.g. Spren, Seons, Skaze, Divine Breath)."@en ;
+    schema1:name "Splinter"^^xsd:string .
+
+<http://example.org/cosmere/resource/organization/Aonic_Royal_Families> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Sel> ;
+    dcterms:description "The Aonic Royal Family is formed by the Teo Royal Family that rules Teod and the Arelene Royal Family that rules Arelon after the Reod caused the fall of the former system of government. To show commitment to their political alliance against the Fjordell Empire, the two lines were joined."@en ;
+    schema1:name "Aonic Royal Families"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Aonic_Royal_Families> .
+
+<http://example.org/cosmere/resource/organization/Argien-Ohr_Financial_Circle> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Argien-Ohr Financial Circle is the largest and most prestigious committee of bankers in Elendel."@en ;
+    schema1:name "Argien-Ohr Financial Circle"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Argien-Ohr_Financial_Circle> .
+
+<http://example.org/cosmere/resource/organization/Ashwalkers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "Ashwalkers are obligators belonging to the discrete organisation with that same name within the Steel Ministry on Scadrial. The Ashwalkers belonged to the Canton of Resource. To maintain the Lord Ruler’s control over the valuable metals found inside the Ashmounts, such as Aluminum, and to keep the secret Allomantic metals unknown to the general population, they were the only ones allowed to mine the ashmounts."@en ;
+    schema1:name "Ashwalkers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Ashwalkers> .
+
+<http://example.org/cosmere/resource/organization/Baz-Kor> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description """“The monks of Baz-Kor had trained me well, their practiced moves designed to get a leecher close enough to touch another Allomancer and drain them of their reserves.
+”
+The Baz-Kor are a group of monks on post-Catacendric Scadrial.
+Nicelle Sauvage claims to have learned techniques to get close enough to use her chromium on Allomancers and to knock guns from people's hands from them."""@en ;
+    schema1:name "Baz-Kor"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Baz-Kor> .
+
+<http://example.org/cosmere/resource/organization/Blackcaps> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """“Yes, we let darkeyes in. But not runts.
+”
+The Blackcaps are the personal guard of Highprince Aladar on Roshar during the Era of Solitude.
+The Blackcaps wear a black uniform and helm when they are on duty. They are an elite force, and while they allow darkeyes to join, they are still very selective with their membership.
+Skar tried to join the Blackcaps when he came to the Shattered Plains. Due to Skar's stature, the Blackcaps turned him down, although they claimed they would reconsider if Skar managed to find himself some weapons and armor. Skar stole the required equipment from the Blackcap quartermaster, believing that they would see his theft as a sign of his enthusiasm and cleverness. However, the Blackcaps instead branded Skar a slave and he was later sold to Highprince Torol Sadeas and made a bridgeman. It is likely that the Blackcaps accompanied Highprince Aladar on Dalinar Kholin's expedition to center of the Shattered Plains and participated in the Battle of Narak. After the start of the True Desolation, the Blackcaps took turns with other groups of soldiers going on plateau runs to collect gemhearts from chasmfiends."""@en ;
+    schema1:name "Blackcaps"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Blackcaps> .
+
+<http://example.org/cosmere/resource/organization/Bridge_Four> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """Bridge Four is the name of a group headed by Kaladin Stormblessed, an Alethi Knight Radiant of the Order of Windrunners. The group was originally one of the bridge crews of the Sadeas warcamp in the Shattered Plains, hence the name, but its function has evolved over time, becoming both Dalinar Kholin's honor guard as well as a military unit within a battalion of the Kholin army, then later becoming a group largely consisting of Kaladin's squires and Knights Radiant loyal to him. Despite such drastic changes, the members still refer to themselves by their original bridge crew name, and have even kept their old bridge with them.
+Their insignia, designed by Kaladin, is made up of the glyph vev (meaning the number four) suspended above the glyph gesheh (meaning bridge), stylized as a bridge spanning a chasm."""@en ;
+    schema1:name "Bridge Four"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Bridge_Four> .
+
+<http://example.org/cosmere/resource/organization/Bridge_Nine> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description "Bridge Nine was a 20-person bridge crew within the Sadeas army operating on the Shattered Plains during the War of Reckoning."@en ;
+    schema1:name "Bridge Nine"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Bridge_Nine> .
+
+<http://example.org/cosmere/resource/organization/Bridge_crew> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """The bridge crews, crewed by men known as the bridgemen, were originally an expendable workforce used for hard labor and cannon fodder. They later become an infantry battalion, but retain the name "bridge crews" as their official unit name.
+Under Highprince Torol Sadeas, the bridge crews carry large, heavy bridges in order to allow his soldiers to cross the chasms of the Shattered Plains. The bridgemen consist mainly of slaves, deserters, thieves, foreigners, and some men who joined because they had nowhere else to go. The bridgemen were treated as expendable and incurred heavy casualties with every bridge run.
+The bridge crews are later transferred to the control of Highprince Dalinar Kholin, where they become a battalion of soldiers in Kholin's army. In this capacity, they are commanded by Captain Kaladin Stormblessed, with Bridge Four as its premier unit and headquarters."""@en ;
+    schema1:name "Bridge crew"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Bridge_crew> .
+
+<http://example.org/cosmere/resource/organization/Calligraphers_Guild> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """Calligraphers Guild is an organization on Roshar responsible for creating glyphs.
+The Guild maintains a list of official, canonical glyphs. Whenever a new glyph is required, they create it based on a number of rules that have arisen over time, although there is a lot of stylization permitted. Occasionally, they may also canonize a glyph created by an amateur, if it becomes popular enough. Over time, the Guild modifies some glyphs to make them seem more modern and match the contemporary styles.
+The calligraphers can be rather secretive, but there aren't many mysteries to them. Their darkest secret is that glyphs can sometimes be read phonetically, although with older glyphs, the changes brought about by time can make the individual phonemes unreadable. The guild members, as well as scholars interested in how glyphs morph over time, are still able to recognize the phonemes making up even a heavily-altered glyph.
+The Guild occasionally marks some scrolls with its symbol. What this means is uncertain; perhaps it indicates that the stamped scroll is a property of the Guild, or that it's confirmed to be using only canonical glyphs."""@en ;
+    schema1:name "Calligraphers Guild"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Calligraphers_Guild> .
+
+<http://example.org/cosmere/resource/organization/Camon_s_crew> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description """Camon's crew is a group of petty thieves operating in Luthadel during the Final Empire. Camon is a harsh leader. He is perfectly willing to abandon any crew member who does not prove themselves useful. Camon's safehouse is their hideout.
+The crew was formed and led by Camon. Later Milev takes control of the crew after Kelsier removes Camon."""@en ;
+    schema1:name "Camon's crew"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Camon's_crew> .
+
+<http://example.org/cosmere/resource/organization/Canton_of_Cartography> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description """The Canton of Cartography is a division of the government in Elendel. They keep up to date maps of Elendel Basin and the city. This particular Canton does not appear to have existed in the Final Empire.
+According to Nazh, the Canton does not seem to care about the accuracy of its maps outside of Elendel. He was forced to annotate their Basin map to indicate the locations of Thermoli and the river and dam near Corbeau."""@en ;
+    schema1:name "Canton of Cartography"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Canton_of_Cartography> .
+
+<http://example.org/cosmere/resource/organization/ChasmFriends> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """The ChasmFriends are a group of young chasmfiends who live in the "Crackity Plains" of Roshar.
+They are anthropomorphized, and their comedic adventures are non-canon to The Stormlight Archive."""@en ;
+    schema1:name "ChasmFriends"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/ChasmFriends> .
+
+<http://example.org/cosmere/resource/organization/Chorus> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Canticle> ;
+    dcterms:description """“We were the first who died on Canticle. The first to live in this land and devise the designs of flight—based on the ships that brought us here. But then we died and rose as shades. Remembering.
+”
+The Chorus is a term for groups of contained shades on Canticle. The shades in the Chorus display significant differences from normal Threnodite shades."""@en ;
+    schema1:name "Chorus"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Chorus> .
+
+<http://example.org/cosmere/resource/organization/Coalition_of_monarchs> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """“In another time, a united coalition of Alethi, Veden, Thaylen, and Azish forces would have been the most incredible thing to have happened in generations. Unfortunately, it was only possible in response to greater marvels--and threats.
+”
+The coalition of monarchs is a coalition of several nations on Roshar dedicated to opposing Odium's forces in the lead-up to the True Desolation. Founded by Dalinar Kholin after the Battle of Narak, it originally consists of Urithiru, Alethkar, Thaylenah, Azir and its member states, and Herdaz, though Alethkar and Herdaz are occupied by the Fused. Prior to Taravangian's betrayal, it also includes Jah Keved and Kharbranth. The Azish choose a pattern of blue and maroon to symbolize the coalition.
+The coalition's major military conflicts include the Battle of Thaylen Field and an offensive in which they regain Emul from Odium's army. The coalition also sanctions a diplomatic mission to Lasting Integrity to treat with the honorspren and successfully retakes Urithiru after its occupation by the Fused. Dalinar makes a binding agreement on behalf of the coalition to settle the conflict with Odium by means of a contest of champions to take place at Urithiru on the tenth day of the month Palah, 1175.
+In the days leading up to the contest, Odium launches a new three-pronged attack against the coalition which breaks their control over the southern seas of Roshar and causes them to divide their troops in defense of Azimir, Thaylen City, and Narak. He eventually gains the allegiance or surrender of Thaylenah and the protectorates of Azir, taking them away from the coalition."""@en ;
+    schema1:name "Coalition of monarchs"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Coalition_of_monarchs> .
+
+<http://example.org/cosmere/resource/organization/Cobalt_Guard> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """The Cobalt Guard is the honor guard of some members of House Kholin in Alethkar on Roshar.
+“We are the Cobalt Guard ... our duty is to protect Brightlord Adolin.
+”"""@en ;
+    schema1:name "Cobalt Guard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Cobalt_Guard> .
+
+<http://example.org/cosmere/resource/organization/Cobblers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Cobblers are a gang in Elendel on the planet Scadrial. As a sign of their membership, the Cobblers wear no shoes. They are rivals with another gang in the area, who wear no sleeves."@en ;
+    schema1:name "Cobblers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Cobblers> .
+
+<http://example.org/cosmere/resource/organization/Cobblesguild> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Cobblesguild is a gang in New Seran on the planet Scadrial. Members of the Cobblesguild are called Cobblesguilders. The leader of the Cobblesguild tried to steal the Tin buttons on the Lord Mistborn's favorite smoking jacket during an auction held by Lady Lavont. He succeeded in doing this, although he was pursued by Gentlemen Jak and his assistant."@en ;
+    schema1:name "Cobblesguild"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Cobblesguild> .
+
+<http://example.org/cosmere/resource/organization/Community> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Community is a project designed by members of the Set. The project was meant to be a way to create a supply of Allomancers for the Set's experiments. Aside from the captured people, a number of Set tranquility officers and scientists were part of the Community."@en ;
+    schema1:name "Community"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Community> .
+
+<http://example.org/cosmere/resource/organization/Cult_of_Moments> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """The Cult of Moments is a group of fanatics in Kholinar that arose with the arrival of the Everstorm.
+They are influenced by the Unmade Ashertmarn into holding an endless party in the palace. As such, they serve as his guards for the Kholinar Oathgate."""@en ;
+    schema1:name "Cult of Moments"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Cult_of_Moments> .
+
+<http://example.org/cosmere/resource/organization/Dalinar_s_elites> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """“ They weren't an honor guard. Dalinar didn’t need guards. These were simply the men he considered competent enough not to embarrass him.
+”
+Dalinar's elites are a unit of soldiers specially trained and trusted by Dalinar Kholin."""@en ;
+    schema1:name "Dalinar's elites"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Dalinar's_elites> .
+
+<http://example.org/cosmere/resource/organization/Deniers_of_Masks> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description """The Deniers of Masks are a group of people from southern Scadrial. They are likely the Maskless mentioned on the Scadrial map.
+They are implied to avoid wearing the masks commonly worn by the people who live in the South. The Deniers are dangerous for some unknown reason, and Allik Neverfar believes that the Bands of Mourning could be used to fight them. This term does not refer to the inhabitants of the Elendel Basin and the surrounding areas, as the Southern Scadrians simply refer to them as barbarians."""@en ;
+    schema1:name "Deniers of Masks"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Deniers_of_Masks> .
+
+<http://example.org/cosmere/resource/organization/Denth_s_crew> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Nalthis> ;
+    dcterms:description "Denth's crew is a small group of mercenaries on Nalthis hired by Bluefingers to aid in the Pahn Kahl rebellion."@en ;
+    schema1:name "Denth's crew"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Denth's_crew> .
+
+<http://example.org/cosmere/resource/organization/Diagram_group> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description "The Diagram is the name of a covert group that is devoted to understanding and carrying out the instructions found in the Diagram. The Diagram is led by Taravangian and has members in hiding all over Roshar. The group is ruthless, willing to kill directly, or indirectly, as many as necessary to achieve its goals."@en ;
+    schema1:name "Diagram (group)"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Diagram_(group)> .
+
+<http://example.org/cosmere/resource/organization/Diem> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Taldain> ;
+    dcterms:description "The Diem refers to both the Profession of sand masters, known formally as the Diem of the Sand, and the building used as their headquarters. The Diem of the Sand is one of the eight recognized Lossandin Professions. The Kerztian word for sand master is Ry'Kensha. It is led by the Lord Mastrell. The current Lord Mastrell is Kenton."@en ;
+    schema1:name "Diem"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Diem> .
+
+<http://example.org/cosmere/resource/organization/Dreamwatch> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Komashi> ;
+    dcterms:description """“It's the most prestigious position in the painters. It's more appointment than it is job.
+”
+The Dreamwatch is a prestigious, elite force of nightmare painters, tasked with the responsibility of handling stable nightmares. A full member of the Dreamwatch, called the central soldier, assembles and leads their own team of painters, called their companions. The Dreamwatch are highly regarded and well paid for their artistic ability and the service they perform.
+Nightmare painters typically report sightings or signs of stable nightmares to their foreman, who in turn forwards the report to the Dreamwatch. The Dreamwatch travel from town to town as needed, and are supplied with living arrangements befitting their station. Members are selected one year into their training, and afterwards train separately for an additional year. Though admittance into the Dreamwatch is supposedly based on merit, the role is an appointed position in practice. Rampant nepotism makes it nearly impossible for any painter to join their ranks without wealth, political influence, or family connections."""@en ;
+    schema1:name "Dreamwatch"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Dreamwatch> .
+
+<http://example.org/cosmere/resource/organization/Elendel_Explorer_s_League> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Elendel Explorer's League (EEL) is a group of Elendel nobility that like exploration. They have a somewhat disreputable reputation. The League often gathers at the Silver Voyager club. They were mentioned in an edition of The House Record as being a 'loose affiliation of disenfranchised and disheveled nobility'. The reliability of this statement is unclear, as the article was an advertisement, for the ‘’respectable' and 'quiet' Observatory on Stardial Row."@en ;
+    schema1:name "Elendel Explorer's League"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Elendel_Explorer's_League> .
+
+<http://example.org/cosmere/resource/organization/Envisagers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """The Envisagers were a group of people who secretly bore the remembrance of the Knights Radiant and awaited their return. Currently there are no living Envisagers known, although they could potentially still exist in Yulay, as Sigzil speaks of a group there with similar goals.
+They are probably a splinter group of the Sons of Honor."""@en ;
+    schema1:name "Envisagers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Envisagers> .
+
+<http://example.org/cosmere/resource/organization/Eyes_of_Pala> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description "The Eyes of Pala are a secretive organization on Roshar led by the herald Pralla going by the name of Pailiah. They operate out of the vaults below Rall Elorim."@en ;
+    schema1:name "Eyes of Pala"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Eyes_of_Pala> .
+
+<http://example.org/cosmere/resource/organization/First_Generation> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The First Generation or Firsts were the first generation of kandra. They were made up of Rashek's friends; Alendi's ten packmen. They were all Feruchemists."@en ;
+    schema1:name "First Generation"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/First_Generation> .
+
+<http://example.org/cosmere/resource/organization/Five_Scholars> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Nalthis> ;
+    dcterms:description "The Five Scholars are a group of Returned who made major breakthroughs in Awakening and BioChroma. Their most notable discoveries are the ability to create Lifeless with only one Breath, the formulation of the Ichor-alcohol necessary to ensure their continued and efficient operation, and the ability to Awaken inorganic materials like steel. At least some of the scholars are worldhoppers."@en ;
+    schema1:name "Five Scholars"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Five_Scholars> .
+
+<http://example.org/cosmere/resource/organization/Forescout> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Threnody> ;
+    dcterms:description "Forescout is a surname taken by the first family of those from the Homeland that settled in the Forests of Hell on Threnody. Many others came later, but the Forescouts were the first. They are, and have always been, people who lived by the forest, as opposed to the fortfolk, who are more civilized, but choose to ignore the forests instead of becoming one with them. The Forescouts are extremely proud of their heritage. They claim that they can look the forests \"dead on\", while the fortfolk and others look away. The Forescouts have lived through many dangers, and can be very harsh, as a way of teaching their children how to survive in the Forests of Hell."@en ;
+    schema1:name "Forescout"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Forescout> .
+
+<http://example.org/cosmere/resource/organization/Ghostbloods> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description """The Ghostbloods are a secret organization found on many planets in the cosmere, formed for the purposes of protecting Scadrial from all threats.
+Members are required to get a tattoo of three overlapping diamonds somewhere on their bodies. The symbol bears a resemblance to the three-petal shape of Marewill flowers."""@en ;
+    schema1:name "Ghostbloods"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Ghostbloods> .
+
+<http://example.org/cosmere/resource/organization/Glory_Faction> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Sel> ;
+    dcterms:description """The Glory Faction is one of the eighty factions that governs the Rose Empire on Sel.
+They attempted to assassinate Emperor Ashravan, however only succeeded in killing his wife. Ashravan was left in a vegetative state, leading the Heritage Faction to coerce the Forger Wan ShaiLu into Forging him a new soul. It is likely the Glory Faction felt they would be able to elevate one of their members to the position of emperor if Ashravan was killed.
+During the mourning period for the Emperor's wife, which was the excuse given for Ashravan's seclusion; the Glory Faction spreads rumors that Ashravan was killed believing that the Heritage Faction was only stalling for time. When the Essence Mark created for Ashravan is successful, he is able to reveal himself to the Factions. This leads to a weakening of the Glory Faction’s power since they had gambled on him not returning."""@en ;
+    schema1:name "Glory Faction"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Glory_Faction> .
+
+<http://example.org/cosmere/resource/organization/Greater_Good> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Canticle> ;
+    dcterms:description """The Greater Good is the ruling council of Beacon on Canticle. The group comprises three members who are appointed gerontocratically in the months before they are converted into sunhearts. Each member is given a title which becomes the member's de facto name and a specific duty or calling that they are to represent within the council.
+The Greater Good acts as a decision-making body for the city of Beacon but can delegate authority to other people or positions such as appointing a Lodestar or putting a difficult decision to a vote of the whole population. Due to the short tenures and ever changing membership of the Greater Good, a steward or city administrator serves under the greater good to provide continuity of leadership. Also under their leadership are a field commander or special ops planner and a lead engineer. The Greater Good also has the power to discipline specific members of the community for disobeying their directives.
+The Greater Good wear common black dresses, gloves, and and hats even while indoors. When disagreeing or offering a countervailing opinion to another member, the Greater Good speak formally and deferentially."""@en ;
+    schema1:name "Greater Good"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Greater_Good> .
+
+<http://example.org/cosmere/resource/organization/Grips> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description """The Grips are a gang of thugs in Kholinar on Roshar.
+During the Siege of Kholinar, Shallan Davar (in her Veil persona) starts bringing food to displaced people in the city including Grund, Tai, Muri, Ma, and Seland. Unbeknownst to Shallan, her conspicuous actions quickly attract the attention of the Grips. They start forcing the refugees to wait all day for Veil's deliveries; Grund says that they beat him if he leaves his post or tries to take any food for himself. The Grips also blame Grund if Veil does not bring much food. 
+Shallan eventually realizes that something is wrong, and discovers the Grips eating as Grund watches. The Grips are spooked, and one of the gang members smashes Grund's head open before fleeing. Before dying, Grund tells Shallan that he hates her, and that the Grips had already killed Tai due to the attention that Veil drew. Seland and Ma have already abandoned the area, and Muri plans to do the same. Shallan blames herself for being so naive and causing more harm than good, and is particularly guilt-ridden about Grund's death.
+Wit arrives and tries to console Shallan, telling her that other people in the market had asserted themselves against the Grips, forcing them to give up Grund's murderer and disperse."""@en ;
+    schema1:name "Grips"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Grips> .
+
+<http://example.org/cosmere/resource/organization/Herald> a cosmere:Organization ;
+    dcterms:description """“The Heralds, they were honorable. Perhaps not as divine, but I may even like them more, to know they were once just normal men and women.
+”
+The Heralds are servants of the Almighty worshipped across the whole of Roshar. There are ten of them -- though one has been replaced -- with each associated with one of the Ten Essences and one of the ten orders of the Knights Radiant. They are known by different names in different cultures -- in Azir, they are known as the Kadasixes, and in Vorin countries, the suffix "'Elin" is often appended to their names, presumably as an honorific."""@en ;
+    schema1:name "Herald"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Herald> .
+
+<http://example.org/cosmere/resource/organization/Heritage_Faction> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Sel> ;
+    dcterms:description "The Heritage Faction is the ruling faction of the Rose Empire on Sel during Wan ShaiLu's imprisonment. It was one of the eighty factions of the Rose Empire."@en ;
+    schema1:name "Heritage Faction"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Heritage_Faction> .
+
+<http://example.org/cosmere/resource/organization/Hidden_Guard> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Hidden Guard is an elite paramilitary division of the Set that operates in the Elendel Basin on Scadrial. Their members wear red uniforms."@en ;
+    schema1:name "Hidden Guard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Hidden_Guard> .
+
+<http://example.org/cosmere/resource/organization/Hoed> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Sel> ;
+    schema1:name "Hoed"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Hoed> .
+
+<http://example.org/cosmere/resource/organization/Honorbearer> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    dcterms:description "The Honorbearers are a group of warriors in Shinovar who wield the Honorblades. The position was created after the people of Shinovar were entrusted with the Honorblades following the Heralds’ abandonment of Taln. The number of members varies over time, but it begins with nine, one for each Honorblade other than Taln’s. Each Honorbearer is the leader of their own Monastery, and has acolytes and Stone Shamans beneath them. They are considered highly holy in Shin culture. The role is presumably no more following Stormfall and the reforming of the Oathpact."@en ;
+    schema1:name "Honorbearer"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Honorbearer> .
+
+<http://example.org/cosmere/resource/organization/Hot_Tin_Orchestra> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    dcterms:description "The Hot Tin Orchestra is a popular orchestra on Scadrial. The orchestra has a total of sixteen members, and the band’s leader is called Andromedine Hukainly. They are based in the 6th octant and often perform at the Gold Button Bar and Shywood Hall. Combining woodwinds, horns, drums, and a beat that really swings, the Hot Tin Orchestra is taking the 6th octant by storm. Some rumours state that the band has Rioters in it."@en ;
+    schema1:name "Hot Tin Orchestra"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Hot_Tin_Orchestra> .
+
+<http://example.org/cosmere/resource/organization/Institute_of_Mechanical_Solutions> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Komashi> ;
+    dcterms:description "The Institute of Mechanical Solutions is part of the university in Torio City on Komashi. Some of the institute's scholars are directly responsible for the creation and activation of the father machine at the Festival of Reveals."@en ;
+    schema1:name "Institute of Mechanical Solutions"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Institute_of_Mechanical_Solutions> .
+
+<http://example.org/cosmere/resource/organization/Ire> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Cognitive_realm> ;
+    schema1:name "Ire"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Ire> .
+
+<http://example.org/cosmere/resource/organization/Kaladin_s_squad> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Kaladin's squad"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Kaladin's_squad> .
+
+<http://example.org/cosmere/resource/organization/Keeper> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Keeper"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Keeper> .
+
+<http://example.org/cosmere/resource/organization/Kelsier_s_crew> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Kelsier's crew"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Kelsier's_crew> .
+
+<http://example.org/cosmere/resource/organization/Kholinar_Wall_Guard> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Kholinar Wall Guard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Kholinar_Wall_Guard> .
+
+<http://example.org/cosmere/resource/organization/King_s_Guard> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "King's Guard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/King's_Guard> .
+
+<http://example.org/cosmere/resource/organization/Knights_Radiant> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Knights Radiant"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Knights_Radiant> .
+
+<http://example.org/cosmere/resource/organization/Lost_Regiment> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Lost Regiment"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Lost_Regiment> .
+
+<http://example.org/cosmere/resource/organization/Lunamor_s_family> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Lunamor's family"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Lunamor's_family> .
+
+<http://example.org/cosmere/resource/organization/Luthadel_Assembly> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Luthadel Assembly"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Luthadel_Assembly> .
+
+<http://example.org/cosmere/resource/organization/Luthadel_Garrison> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Luthadel Garrison"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Luthadel_Garrison> .
+
+<http://example.org/cosmere/resource/organization/Malwish_Planetary_Guard> a cosmere:Organization ;
+    schema1:name "Malwish Planetary Guard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Malwish_Planetary_Guard> .
+
+<http://example.org/cosmere/resource/organization/Men_of_gold_and_red> a cosmere:Organization ;
+    cosmere:realm "Unknown" ;
+    dcterms:description """“You are fools! One day, the men of gold and red, bearers of the final metal, will come to you. And you will be ruled by them. Worship. Worship Trell and wait ...
+”
+The men of gold and red is an army under the direct command of Autonomy which she uses to invade and conquer other worlds failing her other efforts to rule them. The soldiers themselves have golden skin and glowing red eyes; they are also remarked to appear quite statuesque. There are at least several thousand of them and they have access to rifles that Marasi Colms considered advanced in 348 PC. Throughout its history the army has only had to be used a handful of times; when unleashed they are said to be quite difficult to control. It is unknown what worlds they were sent to but TwinSoul claims to have personally seen their destructive potential.
+This army was the one that Autonomy intended to use to invade Scadrial, her intentions with this remain somewhat unclear. A member of the Set, Miles Dagouter, seemed of the opinion that this army was geared to conquer and then rule Scadrial, while Gave Entrone instead seemed convinced they would simply slaughter its inhabitants. Miles also mentioned that they would wield a previously unknown metal, a possible reference to trellium. The invasion was ultimately prevented from taking place after constable Marasi Colms, with the help of those trapped in the Community, managed to collapse the perpendicularity the troops were meant to use.
+There exists some connection between the men of gold and red and the gold and red color of Citizen Magistrates cigar boxes.
+The original world of the men of gold and red is unknown, however some of their members are from a planet and use an Invested Art that were known at the time they first appeared."""@en ;
+    schema1:name "Men of gold and red"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Men_of_gold_and_red> .
+
+<http://example.org/cosmere/resource/organization/Mistfallen> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Mistfallen"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Mistfallen> .
+
+<http://example.org/cosmere/resource/organization/Na-Alind> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Na-Alind"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Na-Alind> .
+
+<http://example.org/cosmere/resource/organization/Night_Brigade> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Threnody> ;
+    schema1:name "Night Brigade"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Night_Brigade> .
+
+<http://example.org/cosmere/resource/organization/Nightmare_Division> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Komashi> ;
+    schema1:name "Nightmare Division"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Nightmare_Division> .
+
+<http://example.org/cosmere/resource/organization/Nightstreet_Gang> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Nightstreet Gang"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Nightstreet_Gang> .
+
+<http://example.org/cosmere/resource/organization/Noble_Houses_Collective> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Noble Houses Collective"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Noble_Houses_Collective> .
+
+<http://example.org/cosmere/resource/organization/Nomad_Gang> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Nomad Gang"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Nomad_Gang> .
+
+<http://example.org/cosmere/resource/organization/Oldblood> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Oldblood"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Oldblood> .
+
+<http://example.org/cosmere/resource/organization/Ones_Above> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Ones Above"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Ones_Above> .
+
+<http://example.org/cosmere/resource/organization/Order_of_the_Three_Mandata> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Miral> ;
+    schema1:name "Order of the Three Mandata"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Order_of_the_Three_Mandata> .
+
+<http://example.org/cosmere/resource/organization/Originators> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Originators"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Originators> .
+
+<http://example.org/cosmere/resource/organization/Pahn_Unity> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Nalthis> ;
+    schema1:name "Pahn Unity"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Pahn_Unity> .
+
+<http://example.org/cosmere/resource/organization/Painter> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Komashi> ;
+    schema1:name "Painter"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Painter> .
+
+<http://example.org/cosmere/resource/organization/Parshenati> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Parshenati"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Parshenati> .
+
+<http://example.org/cosmere/resource/organization/Plank_Boys> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Plank Boys"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Plank_Boys> .
+
+<http://example.org/cosmere/resource/organization/Preservers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Preservers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Preservers> .
+
+<http://example.org/cosmere/resource/organization/Rambleman> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Nalthis> ;
+    schema1:name "Rambleman"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Rambleman> .
+
+<http://example.org/cosmere/resource/organization/Regents_of_Vamah> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Regents of Vamah"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Regents_of_Vamah> .
+
+<http://example.org/cosmere/resource/organization/Ring> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Ring"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Ring> .
+
+<http://example.org/cosmere/resource/organization/Royal_Institute_of_Barometric_Studies> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Royal Institute of Barometric Studies"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Royal_Institute_of_Barometric_Studies> .
+
+<http://example.org/cosmere/resource/organization/Set> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Set"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Set> .
+
+<http://example.org/cosmere/resource/organization/Seventeenth_Shard> a cosmere:Organization ;
+    schema1:name "Seventeenth Shard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Seventeenth_Shard> .
+
+<http://example.org/cosmere/resource/organization/Skaa_rebellion> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Skaa rebellion"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Skaa_rebellion> .
+
+<http://example.org/cosmere/resource/organization/Sons_of_Honor> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Sons of Honor"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Sons_of_Honor> .
+
+<http://example.org/cosmere/resource/organization/Sons_of_Honour> a cosmere:Organization ;
+    schema1:name "Sons of Honour"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Sons_of_Honour> .
+
+<http://example.org/cosmere/resource/organization/Steel_Ministry> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Steel Ministry"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Steel_Ministry> .
+
+<http://example.org/cosmere/resource/organization/Storm_Division> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Storm Division"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Storm_Division> .
+
+<http://example.org/cosmere/resource/organization/Stormwarden> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Stormwarden"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Stormwarden> .
+
+<http://example.org/cosmere/resource/organization/Surefires> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Surefires"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Surefires> .
+
+<http://example.org/cosmere/resource/organization/Sycamore_Street_Gang> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Sycamore Street Gang"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Sycamore_Street_Gang> .
+
+<http://example.org/cosmere/resource/organization/Synod> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Synod"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Synod> .
+
+<http://example.org/cosmere/resource/organization/Taishin> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Taldain> ;
+    schema1:name "Taishin"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Taishin> .
+
+<http://example.org/cosmere/resource/organization/Takers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Takers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Takers> .
+
+<http://example.org/cosmere/resource/organization/Tenet> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Tenet"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Tenet> .
+
+<http://example.org/cosmere/resource/organization/TimeTellers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "TimeTellers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/TimeTellers> .
+
+<http://example.org/cosmere/resource/organization/Tisark> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Tisark"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Tisark> .
+
+<http://example.org/cosmere/resource/organization/Tower_Guard> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Tower Guard"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Tower_Guard> .
+
+<http://example.org/cosmere/resource/organization/Tower_Taldain> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Taldain> ;
+    schema1:name "Tower (Taldain)"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Tower_(Taldain)> .
+
+<http://example.org/cosmere/resource/organization/Trackt> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Taldain> ;
+    schema1:name "Trackt"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Trackt> .
+
+<http://example.org/cosmere/resource/organization/Tukari_caravaneers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Tukari caravaneers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Tukari_caravaneers> .
+
+<http://example.org/cosmere/resource/organization/United_Tradeworkers_Union> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "United Tradeworkers Union"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/United_Tradeworkers_Union> .
+
+<http://example.org/cosmere/resource/organization/Unoathed> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Unoathed"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Unoathed> .
+
+<http://example.org/cosmere/resource/organization/Unseen_Court> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Unseen Court"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Unseen_Court> .
+
+<http://example.org/cosmere/resource/organization/User_Adamkarma_Synod> a cosmere:Organization ;
+    schema1:name "User:Adamkarma/Synod"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/User:Adamkarma/Synod> .
+
+<http://example.org/cosmere/resource/organization/Vanishers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Vanishers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Vanishers> .
+
+<http://example.org/cosmere/resource/organization/Vanrial> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Vanrial"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Vanrial> .
+
+<http://example.org/cosmere/resource/organization/Veristitalian> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Veristitalian"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Veristitalian> .
+
+<http://example.org/cosmere/resource/organization/Vriztl_Guild> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Vriztl Guild"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Vriztl_Guild> .
+
+<http://example.org/cosmere/resource/organization/Worldbringers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    schema1:name "Worldbringers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Worldbringers> .
+
+<http://example.org/cosmere/resource/organization/Worldsingers> a cosmere:Organization ;
+    cosmere:inWorld <http://example.org/cosmere/resource/planet/Roshar> ;
+    schema1:name "Worldsingers"^^xsd:string ;
+    schema1:url <https://coppermind.net/wiki/Worldsingers> .
+
 <http://example.org/cosmere/resource/planet/Aagal_nod> a cosmere:Planet ;
     schema1:name "Aagal nod"^^xsd:string .
 
@@ -18765,10 +19445,176 @@ cosmere:wordCount a owl:DatatypeProperty ;
 <http://example.org/cosmere/resource/planet/Zidorna> a cosmere:Planet ;
     schema1:name "Zidorna"^^xsd:string .
 
+<http://example.org/cosmere/resource/quote/1> a cosmere:Quote ;
+    cosmere:moment "First Ideal of Knights Radiant"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Kaladin> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
+    dcterms:description "Chanted at the Honor Chasm before choosing to fight for Bridge Four."@en ;
+    schema1:text "Life before death. Strength before weakness. Journey before destination."@en .
+
+<http://example.org/cosmere/resource/quote/10> a cosmere:Quote ;
+    cosmere:moment "Ascension to Harmony"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Sazed> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/The_Hero_of_Ages> ;
+    dcterms:description "Taking up both Shards to remake the devastated planet of Scadrial."@en ;
+    schema1:text "I am the Hero of Ages. Ruin and Preservation are one in balance, I think."@en .
+
+<http://example.org/cosmere/resource/quote/11> a cosmere:Quote ;
+    cosmere:moment "Sacrificial Heroism"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Wayne> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/The_Lost_Metal> ;
+    dcterms:description "Wayne reflecting on his life and redemption before saving Elendel from the atomic detonation."@en ;
+    schema1:text "Ain't no guy who ever did anything great who didn't look like a bloody fool doing it first."@en .
+
+<http://example.org/cosmere/resource/quote/2> a cosmere:Quote ;
+    cosmere:moment "Second Ideal of Windrunners"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Kaladin> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
+    dcterms:description "Sworn to save Highprince Dalinar Kholin on the Shattered Plains."@en ;
+    schema1:text "I will protect those who cannot protect themselves."@en .
+
+<http://example.org/cosmere/resource/quote/3> a cosmere:Quote ;
+    cosmere:moment "Third Ideal of Windrunners"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Kaladin> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/Words_of_Radiance> ;
+    dcterms:description "Sworn to save King Elhokar Kholin from assassination by Moash."@en ;
+    schema1:text "I will protect even those I hate, so long as it is right."@en .
+
+<http://example.org/cosmere/resource/quote/4> a cosmere:Quote ;
+    cosmere:moment "Fourth Ideal of Windrunners"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Kaladin> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/Rhythm_of_War> ;
+    dcterms:description "Sworn in the winds above Urithiru after forgiving himself for Tien's death."@en ;
+    schema1:text "I accept that there will be those I cannot protect."@en .
+
+<http://example.org/cosmere/resource/quote/5> a cosmere:Quote ;
+    cosmere:moment "Battle of Thaylen Field Climax"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Dalinar_Kholin> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/Oathbringer> ;
+    dcterms:description "Refusing Odium's temptation to surrender his guilt, opening Honor's perpendicularity."@en ;
+    schema1:text "You cannot have my pain! I did kill the people of Rathalas... but I will take responsibility for what I have done."@en .
+
+<http://example.org/cosmere/resource/quote/6> a cosmere:Quote ;
+    cosmere:moment "Core Philosophy of the Knights"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Dalinar_Kholin> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/Oathbringer> ;
+    dcterms:description "Conversing with Nohadon in his vision."@en ;
+    schema1:text "The most important step a man can take. It's not the first one, is it? It's the next one. Always the next step, Dalinar."@en .
+
+<http://example.org/cosmere/resource/quote/7> a cosmere:Quote ;
+    cosmere:moment "Core Ideology of the Rebellion"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Kelsier> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/Mistborn_The_Final_Empire> ;
+    dcterms:description "Teaching Vin to find joy and defiance under the Final Empire's tyranny."@en ;
+    schema1:text "There's always another secret. Smile, Vin. Because when you smile, you show them you haven't been defeated."@en .
+
+<http://example.org/cosmere/resource/quote/8> a cosmere:Quote ;
+    cosmere:moment "Storytelling at the Shattered Plains"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Hoid> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
+    dcterms:description "Telling the story of Fleet to Kaladin around the camp fire."@en ;
+    schema1:text "The purpose of a storyteller is not to tell you how to think, but to give you questions of what to think upon."@en .
+
+<http://example.org/cosmere/resource/quote/9> a cosmere:Quote ;
+    cosmere:moment "Lightweaver Truths"@en ;
+    cosmere:spokenBy <http://example.org/cosmere/resource/character/Shallan_Davar> ;
+    cosmere:spokenInBook <http://example.org/cosmere/resource/book/Words_of_Radiance> ;
+    dcterms:description "Confessing her deepest traumatic truths to advance her Lightweaver bond with Testament and Pattern."@en ;
+    schema1:text "I killed my father. I killed my mother. I killed my spren."@en .
+
 <http://example.org/cosmere/resource/book/Arcanum_Unbounded> a schema1:Book ;
+    cosmere:wordCount 175000 ;
     dcterms:title "Arcanum Unbounded" ;
-    schema1:isPartOf "Cosmere Anthology Collection" ;
-    schema1:wordCount 175000 .
+    schema1:isPartOf "Cosmere Anthology Collection" .
+
+<http://example.org/cosmere/resource/character/Hoid> a cosmere:Character ;
+    cosmere:IS_WORLDHOPPER <http://example.org/cosmere/resource/entity/Cosmere_Worldhopper> ;
+    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Worldbringers>,
+        <http://example.org/cosmere/resource/entity/Worldsingers> ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Yolen> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Awakener>,
+        <http://example.org/cosmere/resource/entity/Dawnshard_formerly>,
+        <http://example.org/cosmere/resource/entity/Elantrian>,
+        <http://example.org/cosmere/resource/entity/Lightweaver_Surgebinder>,
+        <http://example.org/cosmere/resource/entity/Mistborn>,
+        <http://example.org/cosmere/resource/entity/Shardbearer>,
+        <http://example.org/cosmere/resource/entity/Yolish_Lightweaving>,
+        <http://example.org/cosmere/resource/entity/others>,
+        <http://example.org/cosmere/resource/entity/worldhopping> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Yolen> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/Elantris> ;
+    cosmere:isWorldhopper true ;
+    cosmere:species "Human" ;
+    foaf:name "Hoid" .
+
+<http://example.org/cosmere/resource/character/Kelsier> a cosmere:Character ;
+    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Ghostbloods>,
+        <http://example.org/cosmere/resource/entity/Kelsier_s_crew>,
+        <http://example.org/cosmere/resource/entity/Preservers> ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Cognitive_Shadow>,
+        <http://example.org/cosmere/resource/entity/Hemalurgist>,
+        <http://example.org/cosmere/resource/entity/Mistborn_formerly>,
+        <http://example.org/cosmere/resource/entity/Sliver>,
+        <http://example.org/cosmere/resource/entity/shard_formerly> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/Mistborn_The_Final_Empire> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    foaf:name "Kelsier" .
+
+<http://example.org/cosmere/resource/character/Sazed> a cosmere:Character ;
+    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Kelsier_s_crew>,
+        <http://example.org/cosmere/resource/entity/Preservers>,
+        <http://example.org/cosmere/resource/entity/army> ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/feruchemist>,
+        <http://example.org/cosmere/resource/entity/shard> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/Mistborn_The_Final_Empire> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    foaf:name "Sazed" .
+
+<http://example.org/cosmere/resource/character/Shallan_Davar> a cosmere:Character ;
+    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Ghostbloods_formerly>,
+        <http://example.org/cosmere/resource/entity/Knights_Radiant_Lightweavers>,
+        <http://example.org/cosmere/resource/entity/Unseen_Court> ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Shardbearer>,
+        <http://example.org/cosmere/resource/entity/lightweaver> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    foaf:name "Shallan Davar" .
+
+<http://example.org/cosmere/resource/character/Wayne> a cosmere:Character ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Hemalurgist>,
+        <http://example.org/cosmere/resource/entity/Mistborn>,
+        <http://example.org/cosmere/resource/entity/Skipper>,
+        <http://example.org/cosmere/resource/entity/bloodmaker_slider_twinborn_Mirage> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Alloy_of_Law> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    foaf:name "Wayne" .
+
+<http://example.org/cosmere/resource/character/Dalinar_Kholin> a cosmere:Character ;
+    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Knights_Radiant_Bondsmiths>,
+        <http://example.org/cosmere/resource/entity/army> ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Shardbearer_formerly>,
+        <http://example.org/cosmere/resource/entity/Sliver>,
+        <http://example.org/cosmere/resource/entity/bondsmith>,
+        <http://example.org/cosmere/resource/entity/oldmagic>,
+        <http://example.org/cosmere/resource/entity/shard_formerly> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    foaf:name "Dalinar Kholin" .
 
 <http://example.org/cosmere/resource/planet/Grand_apparatus> a cosmere:Planet ;
     dcterms:description """The Grand Apparatus is a planetary megastructure comprising cities made of thousands of communal moving rooms controlled by a giant centralized Invested mechanism. Though its denizens consider themselves to be Invention's people, it is thought that the structure was built before the Shattering and thus not constructed by Invention directly. 
@@ -18778,10 +19624,30 @@ The Apparatus is home to a multitudinous array of peoples including Lawnarks who
 <http://example.org/cosmere/resource/planet/Rellam> a cosmere:Planet ;
     schema1:name "Rellam"^^xsd:string .
 
+<http://example.org/cosmere/resource/character/Kaladin> a cosmere:Character ;
+    cosmere:MEMBER_OF <http://example.org/cosmere/resource/entity/Bridge_Four>,
+        <http://example.org/cosmere/resource/entity/Cobalt_Guard_formerly>,
+        <http://example.org/cosmere/resource/entity/Herald>,
+        <http://example.org/cosmere/resource/entity/Kaladin_s_squad_formerly>,
+        <http://example.org/cosmere/resource/entity/Kholinar_Wall_Guard_formerly>,
+        <http://example.org/cosmere/resource/entity/Knights_Radiant_Windrunners>,
+        <http://example.org/cosmere/resource/entity/Takers_formerly>,
+        <http://example.org/cosmere/resource/entity/army>,
+        <http://example.org/cosmere/resource/entity/army_formerly> ;
+    cosmere:NATIVE_OF <http://example.org/cosmere/resource/planet/Roshar> ;
+    cosmere:PRACTICES_INVESTITURE <http://example.org/cosmere/resource/entity/Cognitive_Shadow>,
+        <http://example.org/cosmere/resource/entity/Shardbearer>,
+        <http://example.org/cosmere/resource/entity/windrunner> ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Way_of_Kings> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    foaf:name "Kaladin" .
+
 <http://example.org/cosmere/resource/book/Mistborn_Secret_History> a schema1:Book ;
+    cosmere:wordCount 44485 ;
     dcterms:title "Mistborn: Secret History" ;
-    schema1:isPartOf "Mistborn Companion Novella" ;
-    schema1:wordCount 44485 .
+    schema1:isPartOf "Mistborn Companion Novella" .
 
 <http://example.org/cosmere/resource/planet/Braize> a cosmere:Planet ;
     dcterms:description """“The place is barren, devoid of life, merely a dark sky, endless windswept crags, and a broken landscape. And a lot of souls, a lot of not particularly sane souls.
@@ -18796,22 +19662,26 @@ Dhatri is a planet in the cosmere that is the origin of the aethers. Kelsier men
     schema1:name "Dhatri"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/Edgedancer> a schema1:Book ;
+    cosmere:wordCount 40660 ;
     dcterms:title "Edgedancer" ;
-    schema1:isPartOf "The Stormlight Archive (Novella 2.5)" ;
-    schema1:wordCount 40660 .
+    schema1:isPartOf "The Stormlight Archive (Novella 2.5)" .
+
+cosmere:Quote a owl:Class ;
+    rdfs:label "Cosmere Quote"@en ;
+    rdfs:subClassOf schema1:Quotation .
 
 <http://example.org/cosmere/resource/book/The_Emperor_s_Soul> a schema1:Book ;
+    cosmere:wordCount 31890 ;
     dcterms:title "The Emperor's Soul" ;
-    schema1:isPartOf "Elantris Companion Novella (Hugo Award Winner)" ;
-    schema1:wordCount 31890 .
+    schema1:isPartOf "Elantris Companion Novella (Hugo Award Winner)" .
 
 <http://example.org/cosmere/resource/planet/Miral> a cosmere:Planet ;
     schema1:name "Miral"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/The_Sunlit_Man> a schema1:Book ;
+    cosmere:wordCount 102140 ;
     dcterms:title "The Sunlit Man" ;
-    schema1:isPartOf "Secret Projects (SP4) / Cosmere Standalone" ;
-    schema1:wordCount 102140 .
+    schema1:isPartOf "Secret Projects (SP4) / Cosmere Standalone" .
 
 <http://example.org/cosmere/resource/planet/Ashyn> a cosmere:Planet ;
     dcterms:description """“There is Ashyn, the burning planet, which suffered a cataclysm long ago. 
@@ -18820,14 +19690,17 @@ Ashyn, formerly known as Alaswha, is an inhabited planet in the Rosharan system 
     schema1:name "Ashyn"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/Dawnshard> a schema1:Book ;
+    cosmere:wordCount 56253 ;
     dcterms:title "Dawnshard" ;
-    schema1:isPartOf "The Stormlight Archive (Novella 3.5)" ;
-    schema1:wordCount 56253 .
+    schema1:isPartOf "The Stormlight Archive (Novella 3.5)" .
+
+cosmere:InvestitureConcept a owl:Class ;
+    rdfs:label "Investiture Concept"@en .
 
 <http://example.org/cosmere/resource/book/Yumi_and_the_Nightmare_Painter> a schema1:Book ;
+    cosmere:wordCount 108420 ;
     dcterms:title "Yumi and the Nightmare Painter" ;
-    schema1:isPartOf "Secret Projects (SP3) / Cosmere Standalone" ;
-    schema1:wordCount 108420 .
+    schema1:isPartOf "Secret Projects (SP3) / Cosmere Standalone" .
 
 <http://example.org/cosmere/resource/planet/Canticle> a cosmere:Planet ;
     dcterms:description """“We were the first who died on Canticle. The first to live in this land and devise the designs of flight—based on the ships that brought us here. But then we died and rose as shades. Remembering.
@@ -18839,31 +19712,31 @@ No Shard currently resides on the planet, and there are no perpendicularities.""
 <http://example.org/cosmere/resource/planet/Yolen> a cosmere:Planet ;
     schema1:name "Yolen"^^xsd:string .
 
+<http://example.org/cosmere/resource/book/Tress_of_the_Emerald_Sea> a schema1:Book ;
+    cosmere:wordCount 105530 ;
+    dcterms:title "Tress of the Emerald Sea" ;
+    schema1:isPartOf "Secret Projects (SP1) / Cosmere Standalone" .
+
 <http://example.org/cosmere/resource/planet/Threnody> a cosmere:Planet ;
     schema1:name "Threnody"^^xsd:string .
 
-<http://example.org/cosmere/resource/book/Tress_of_the_Emerald_Sea> a schema1:Book ;
-    dcterms:title "Tress of the Emerald Sea" ;
-    schema1:isPartOf "Secret Projects (SP1) / Cosmere Standalone" ;
-    schema1:wordCount 105530 .
-
 <http://example.org/cosmere/resource/book/Isles_of_the_Emberdark> a schema1:Book ;
+    cosmere:wordCount 110000 ;
     dcterms:title "Isles of the Emberdark" ;
-    schema1:isPartOf "Secret Projects (SP5) / Cosmere Standalone" ;
-    schema1:wordCount 110000 .
+    schema1:isPartOf "Secret Projects (SP5) / Cosmere Standalone" .
 
 schema1:Book a owl:Class ;
     rdfs:label "Book"@en .
 
 <http://example.org/cosmere/resource/book/The_Alloy_of_Law> a schema1:Book ;
+    cosmere:wordCount 97166 ;
     dcterms:title "The Alloy of Law" ;
-    schema1:isPartOf "Mistborn Era 2 (Book 1)" ;
-    schema1:wordCount 97166 .
+    schema1:isPartOf "Mistborn Era 2 (Book 1)" .
 
 <http://example.org/cosmere/resource/book/The_Bands_of_Mourning> a schema1:Book ;
+    cosmere:wordCount 127608 ;
     dcterms:title "The Bands of Mourning" ;
-    schema1:isPartOf "Mistborn Era 2 (Book 3)" ;
-    schema1:wordCount 127608 .
+    schema1:isPartOf "Mistborn Era 2 (Book 3)" .
 
 <http://example.org/cosmere/resource/planet/First_of_the_sun> a cosmere:Planet ;
     dcterms:description """“If you wish more, seek these waters in person and overcome the tests we have created. Only in this will you earn our respect.
@@ -18876,70 +19749,74 @@ cosmere:Planet a owl:Class ;
     rdfs:label "Cosmere Planet"@en ;
     rdfs:subClassOf schema1:Place .
 
+<http://example.org/cosmere/resource/book/Warbreaker> a schema1:Book ;
+    cosmere:wordCount 202609 ;
+    dcterms:title "Warbreaker" ;
+    schema1:isPartOf "Warbreaker (Book 1)" .
+
 <http://example.org/cosmere/resource/planet/Komashi> a cosmere:Planet ;
     schema1:name "Komashi"^^xsd:string .
 
-<http://example.org/cosmere/resource/book/Warbreaker> a schema1:Book ;
-    dcterms:title "Warbreaker" ;
-    schema1:isPartOf "Warbreaker (Book 1)" ;
-    schema1:wordCount 202609 .
-
 <http://example.org/cosmere/resource/book/Shadows_of_Self> a schema1:Book ;
+    cosmere:wordCount 112349 ;
     dcterms:title "Shadows of Self" ;
-    schema1:isPartOf "Mistborn Era 2 (Book 2)" ;
-    schema1:wordCount 112349 .
+    schema1:isPartOf "Mistborn Era 2 (Book 2)" .
 
 <http://example.org/cosmere/resource/planet/Lumar> a cosmere:Planet ;
     schema1:name "Lumar"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/The_Lost_Metal> a schema1:Book ;
+    cosmere:wordCount 150000 ;
     dcterms:title "The Lost Metal" ;
-    schema1:isPartOf "Mistborn Era 2 (Book 4 - Era 2 Finale)" ;
-    schema1:wordCount 150000 .
+    schema1:isPartOf "Mistborn Era 2 (Book 4 - Era 2 Finale)" .
 
 <http://example.org/cosmere/resource/book/Elantris> a schema1:Book ;
+    cosmere:wordCount 202765 ;
     dcterms:title "Elantris" ;
-    schema1:isPartOf "Elantris (Book 1)" ;
-    schema1:wordCount 202765 .
+    schema1:isPartOf "Elantris (Book 1)" .
 
 <http://example.org/cosmere/resource/book/Mistborn_The_Final_Empire> a schema1:Book ;
+    cosmere:wordCount 211099 ;
     dcterms:title "Mistborn: The Final Empire" ;
-    schema1:isPartOf "Mistborn Era 1 (Book 1)" ;
-    schema1:wordCount 211099 .
+    schema1:isPartOf "Mistborn Era 1 (Book 1)" .
+
+cosmere:Organization a owl:Class ;
+    rdfs:label "Cosmere Organization"@en ;
+    rdfs:subClassOf schema1:Organization .
 
 <http://example.org/cosmere/resource/planet/Taldain> a cosmere:Planet ;
     schema1:name "Taldain"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/Wind_and_Truth> a schema1:Book ;
+    cosmere:wordCount 491000 ;
     dcterms:title "Wind and Truth" ;
-    schema1:isPartOf "The Stormlight Archive (Book 5 - Arc 1 Finale)" ;
-    schema1:wordCount 491000 .
+    schema1:isPartOf "The Stormlight Archive (Book 5 - Arc 1 Finale)" .
 
 <http://example.org/cosmere/resource/planet/Nalthis> a cosmere:Planet ;
     schema1:name "Nalthis"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/Rhythm_of_War> a schema1:Book ;
+    cosmere:wordCount 460037 ;
     dcterms:title "Rhythm of War" ;
-    schema1:isPartOf "The Stormlight Archive (Book 4)" ;
-    schema1:wordCount 460037 .
+    schema1:isPartOf "The Stormlight Archive (Book 4)" .
 
 <http://example.org/cosmere/resource/book/Words_of_Radiance> a schema1:Book ;
+    cosmere:wordCount 398905 ;
     dcterms:title "Words of Radiance" ;
-    schema1:isPartOf "The Stormlight Archive (Book 2)" ;
-    schema1:wordCount 398905 .
+    schema1:isPartOf "The Stormlight Archive (Book 2)" .
 
 <http://example.org/cosmere/resource/book/Oathbringer> a schema1:Book ;
+    cosmere:wordCount 454440 ;
     dcterms:title "Oathbringer" ;
-    schema1:isPartOf "The Stormlight Archive (Book 3)" ;
-    schema1:wordCount 454440 .
+    schema1:isPartOf "The Stormlight Archive (Book 3)" .
 
 <http://example.org/cosmere/resource/planet/Sel> a cosmere:Planet ;
     schema1:name "Sel"^^xsd:string .
 
 <http://example.org/cosmere/resource/book/The_Way_of_Kings> a schema1:Book ;
+    cosmere:wordCount 384271 ;
     dcterms:title "The Way of Kings" ;
-    schema1:isPartOf "The Stormlight Archive (Book 1)" ;
-    schema1:wordCount 384271 .
+    schema1:isPartOf "The Stormlight Archive (Book 1)" .
 
 <http://example.org/cosmere/resource/planet/Scadrial> a cosmere:Planet ;
     schema1:name "Scadrial"^^xsd:string .
