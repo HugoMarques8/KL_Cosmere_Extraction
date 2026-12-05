@@ -1,0 +1,172 @@
+# Decisions & Findings Log
+
+Running record of design decisions, data findings and numbers to cite in the final report.
+All numbers were measured on the generated graph (`python src/validate_kg.py`) or directly on the CSVs.
+Last updated: 2026-12-05.
+
+---
+
+## 1. Project scope decisions
+
+| Date | Decision | Rationale | Paper section |
+|---|---|---|---|
+| 2026-12-05 | Project is done **individually** (no group partner). | — | Introduction / acknowledgements |
+| 2026-12-05 | The NLP component is **KG-grounded question answering** (GraphRAG): entity linking → SPARQL subgraph retrieval → triples turned into sentences → LLM answer. | The brief requires a language component that interacts substantively with the knowledge component; the KG alone does not satisfy it. | Introduction, Approach |
+| 2026-12-05 | LLM: **Llama**, run locally. | Free and reproducible; a smaller model relies more on the context it is given, so the effect of retrieval is easier to measure. | Implementation |
+| 2026-12-05 | Planned systems: **B0** LLM without retrieval, **B1** text-RAG over descriptions/biographies, **S1** KG-RAG. **S2** (hybrid KG + text) only if time allows. | One baseline without retrieval, one text-only retrieval baseline, one graph system, so the effect of the graph structure itself is visible. | Approach, Experiments |
+| 2026-12-05 | Scope is **reassessed day by day** instead of being fixed up front. | Time is limited (report due 2026-12-12). | — |
+| 2026-12-05 | Lifting stays **hand-written Python (pandas + rdflib)** instead of RML / morph-kgc; `morph-kgc` removed from requirements. | See §5. | Approach, Discussion |
+
+---
+
+## 2. Dataset facts
+
+- **Source:** Kaggle dataset `darkacesss/cosmere-brandon-sanderson` (scraped mainly from the Coppermind wiki). 19 CSV tables plus JSON/XLSX copies. The dataset README is in Spanish; book titles include Spanish translations in parentheses.
+- **Tables lifted (8):** planets_systems, books, characters, connections_graph, organizations, magic_systems, investiture_glossary, character_quotes_and_dialogues.
+- **Not lifted yet:** shards, metals_chart, radiant_orders_and_surges, artifacts_and_weapons, heralds_and_unmade, companions_and_bonds, character_magic_users, timeline_eras, worldhoppers (a subset of characters), qa_instruction_dataset (only 5 Q&A pairs, in Spanish, too few for evaluation).
+- **Size:** 2,108 characters, 52 bibliography entries (25 Cosmere, 27 non-Cosmere), 61 planet/system rows, 105 organization rows, 178 magic-system rows, 30 glossary terms, 11 quotes, 3,745 connection rows.
+- **Skew:** characters are concentrated on a few worlds: Roshar 1,126, Scadrial 505, Sel 127 (of 2,078 with a homeworld). Worth noting as a bias for any per-world evaluation.
+
+### Text coverage (important for the retrieval comparison)
+
+| Class | With `dcterms:description` | Share |
+|---|---|---|
+| Characters (biography) | 837 / 2,108 | **~40%** |
+| Planets | **6 / 51** | ~12% |
+| Star systems | 1 / 8 | — |
+| Organizations | 42 / 142 | ~30% |
+| Magic systems | 76 / 170 | ~45% |
+| Investiture abilities (practitioner types) | 8 / 101 | ~8% |
+| Books | 52 / 68 (all bibliography entries) | — |
+| Glossary concepts, quotes | 30 / 30, 11 / 11 | 100% |
+
+**Implication for the paper:** a text-only RAG baseline has far less material than the graph. For ~60% of characters and almost all planets, a text retriever has nothing to retrieve, while the graph still holds their structured facts. This must be stated explicitly. The evaluation set should also include questions that **only the text** can answer, so the comparison is not tilted toward the KG.
+
+### Relational coverage (characters)
+- With a homeworld: 2,078 / 2,108
+- With ≥1 organization membership: 424
+- With ≥1 investiture practice: 568
+- With ≥1 family link: 228
+- With ≥1 alias: 117
+- Worldhoppers: 66
+
+---
+
+## 3. Data-quality problems found in the source
+
+Each is a concrete example of why tabular data needs cleaning before lifting (ties to Fiorelli & Stellato on preprocessing).
+
+| Problem | Example | Handling |
+|---|---|---|
+| Spanish translations in titles | `The Way of Kings (El camino de los reyes)` | parentheses stripped |
+| Inconsistent book titles across tables | `The Well of Ascension` vs `Mistborn: The Well of Ascension`; `White Sand` vs `White Sand Vol. 1-3`; `Chasmfiend Vol 1` vs `Chasmfiend Volume 1` | normalized title key + 3 manual aliases |
+| Referenced works missing from the bibliography | Stonewalkers, Bridge Nine, Stormlight World Guide (16 works) | created as `schema:Book` |
+| Infobox/wiki markup residue | `Roshar\|nation=Alethkar\|residence=Hearthstone`, `\|#profession=soldier`, `Five ScholarsCategory: Scholars` | stripped / dropped |
+| Unbalanced parentheses from scraping | `Knights Radiant (Windrunner`, `Skybreaker)`, `Tineye (Savant` | stripped |
+| Values doubled by the scraper | `Drominad systemDrominad system` | first `X system` kept |
+| Several entities glued into one cell | `Ghostbloods Devotary of Insight`, `army Dalinar's elites` | split against the curated organization list |
+| Case inconsistencies | `roshar` vs `Roshar`, `windrunner` vs `Windrunner magic` | case-insensitive keys |
+| Duplicate entities in a single table | `Farkeeper` / `Farkeeper the Bright`, `Sons of Honor` / `Sons of Honour`, `Synod` / `User:Adamkarma/Synod` | aliases / skip wiki draft page |
+| Non-places in place columns | `Unknown`, `Cosmere`, `Silverlight` (a city), `Cube`, `Cognitive Realm` | filtered |
+| Planets and star systems mixed in one table | `Scadrian system`, `UTol system` | typed `cosmere:StarSystem` |
+| Characters inside the magic-systems table | `Dalinar Kholin`, `Lift`, `Taravangian` | skipped there |
+| Redundant relations | `NATIVE_OF` (2,108 rows) repeats `homeworld`; `IS_WORLDHOPPER` (66 rows) matches `is_worldhopper == Yes` exactly | mapped onto the existing property / dropped |
+| Qualifiers carrying meaning | `Cobalt Guard (formerly)` | `formerMemberOf` / `formerlyPracticedInvestiture` |
+| Descriptive words in relation lists | `Parents: Tevidian Tekiel, mother` | unresolved entries skipped |
+
+---
+
+## 4. Modelling decisions (T-Box)
+
+- **Namespaces:** `cosmere:` for ontology terms (`http://example.org/cosmere/ontology#`), `res:` for instances, separated by type (`character/`, `planet/`, `book/`, `organization/`, `concept/`, `quote/`) to avoid URI collisions between types.
+- **Vocabulary reuse:** FOAF (`foaf:Person`, `foaf:name`), schema.org (`Place`, `Book`, `Organization`, `Quotation`, `alternateName`, `url`, `genre`, `datePublished`, `numberOfPages`, `jobTitle`), Dublin Core (`dcterms:title`, `dcterms:description`). Custom classes are attached under reused ones (`cosmere:Character ⊑ foaf:Person`, `cosmere:Planet ⊑ schema:Place`, …).
+- **Every object property has an explicit domain and range.** This replaced the earlier properties generated from raw relation strings (`cosmere:MEMBER_OF`, …), which had no domain or range.
+- **Planet vs StarSystem** are separate classes; planets link to their system with `inSystem`.
+- **Investiture hierarchy:** `MagicSystem ⊑ InvestitureConcept`, `InvestitureAbility ⊑ InvestitureConcept`. The range of `practicesInvestiture` is the parent class, so it accepts magic systems, glossary terms and practitioner types. Magic-system names, glossary terms and practitioner types share one node registry; 18 nodes are both a MagicSystem and an InvestitureAbility.
+- **Time qualifiers** are kept as separate properties (`memberOf` / `formerMemberOf`, `practicesInvestiture` / `formerlyPracticedInvestiture`) instead of being discarded. Reifying relations with time spans was considered too heavy for the available data.
+- **Family:** `hasParent`, `hasSibling`, `hasRelative`. Sibling and relative are declared `owl:SymmetricProperty`, but the inverse triples are **not** added to the graph (no reasoner is run). Retrieval must query both directions, or a reasoner must run first. Mention this in the paper.
+- **One homeworld per character** is kept even for worldhoppers.
+
+---
+
+## 5. Implementation choice: hand-written Python vs RML / morph-kgc
+
+The proposal and literature review planned declarative mapping (RML / morph-kgc). The implementation uses pandas + rdflib. **State this change openly in the paper.**
+
+**Reasons:**
+1. **Entity resolution across files needs state.** Matching "The Well of Ascension" to "Mistborn: The Well of Ascension" needs registries keyed on normalized values. RML joins only on exactly equal values (`rr:joinCondition`); anything else needs FnO functions, which in morph-kgc are themselves Python.
+2. **One cell may hold several entities, and the output depends on the value:** cells are split into several entities, the property depends on qualifiers (`former`), the class depends on the value (`* system`), and some values are dropped (`army`). RML generates a fixed set of triples per row.
+3. **The data is noisy scraped data:** wiki markup, unbalanced brackets and doubled values need code specific to this dataset.
+4. **It matches the literature:** Scrocca et al. (2024) argue for intermediate data frames as a flexible and faster alternative to standard RML processors. The mapping knowledge is kept close to declarative, as explicit tables (`ORG_ALIASES`, `BOOK_KEY_ALIASES`, `PLANET_ALIASES`, `add_class` / `add_property` schema).
+5. **Output quality is checked automatically** (`validate_kg.py`).
+
+**Trade-offs to acknowledge:** less reusable for other datasets; not standards-based, so the mappings can't be read or edited without Python; **future work:** a hybrid, with Python for cleaning and resolution and RML for the final triple generation.
+
+Draft sentence:
+> *Although declarative mapping languages such as RML favour reuse, most of the effort in our pipeline is entity resolution across sources (normalized title keys, aliases, splitting cells that hold several entities, and choosing properties based on qualifiers like "formerly"), which RML can only express through external functions. Following the intermediate-dataframe approach of Scrocca et al. [2], we implement normalization and resolution in Python (pandas + rdflib), keep the mapping rules as explicit alias and schema tables, and verify the output with automatic integrity checks.*
+
+---
+
+## 6. Entity-linking strategy (one resolver and one registry per entity type)
+
+| Entity | Strategy |
+|---|---|
+| Book | normalized key: strip parentheses, lowercase, drop `Mistborn:` / `The Stormlight Archive:` prefix, drop leading "The", `Vol`→`volume`; plus 3 manual aliases. The first title seen for a key decides the URI (the bibliography is lifted first). |
+| Planet | strip wiki markup and parentheses; uppercase only the first letter (the original `.capitalize()` broke `First of the Sun` and `UTol`); alias table; filter non-places. |
+| Character | exact name → parentheses stripped → longest known name that prefixes it → *unique* extension (`Dalinar` → `Dalinar Kholin`) → otherwise skipped (no node created without a type). The exact match comes first so disambiguated names (`Red` vs `Red (Scadrial)`) stay distinct. |
+| Organization | junk/generic filter → strip qualifier → alias → exact match → split glued cells against organizations from the CSV only → whatever remains becomes a new organization. |
+| Investiture concept | case-insensitive key with a trailing " magic" removed, one registry shared by magic systems, glossary terms and practitioner types. |
+
+**Linking statistics:**
+- Family mentions: 656 total, **601 linked (~92%)**, 53 skipped as unknown or descriptive ("mother"), 2 skipped as ambiguous.
+- Organizations: 105 CSV rows → 142 organization nodes (103 from the CSV after merging duplicates and skipping a wiki draft page; 39 that appear only in the connections table). 43 connection targets matched a CSV organization exactly; in the original version these were stored separately from the CSV organization nodes.
+- Books: 52 bibliography entries + 16 works referenced but missing from the bibliography = 68.
+
+**Mistake found during development, worth mentioning in the paper:** an early version stripped parentheses before matching names, which merged distinct characters and gave 9 characters two homeworlds. Validation showed it, and the fix was to try the exact name first.
+
+---
+
+## 7. Integrity results (quantitative evaluation of the lifting step)
+
+Measured with `src/validate_kg.py` on each version of the graph:
+
+| Version | Commit | Triples | Typed resources | Dangling references | Domain/range violations |
+|---|---|---|---|---|---|
+| Original pipeline | `c006d4a` | 17,374 | 2,367 | **1,969** | **329** |
+| Linking fixes | `127869b` | 16,143 | 2,652 | 0 | 0 |
+| + text fields, family, book metadata | *(uncommitted, 2026-12-05)* | 22,586 | 2,652 | 0 | 0 |
+
+- The original's 1,969 dangling references: 1,637 untyped `entity/` nodes (organizations and magic terms), 328 book links, 4 planet links.
+- The triple count fell in the second version because `NATIVE_OF` and `IS_WORLDHOPPER` duplicates merged with existing facts, even though new data (magic systems) was added.
+- **Planned ablation:** run the QA pipeline on the original graph vs the fixed graph to measure whether cleaning improves QA quality.
+
+---
+
+## 8. Known limitations (to report honestly)
+
+- Some organizations may still be duplicates: `Skybreaker` vs `Order of Skybreakers`; Radiant orders folded into `Knights Radiant` without recording which order.
+- `InvestitureAbility` mixes practitioner types (coinshot), states (Cognitive Shadow) and roles (Shardbearer), as they appear in the source.
+- Data is a scrape of a fan wiki (Coppermind). There is no gold standard to check facts against, so errors in the source pass through.
+- Symmetric family relations are declared but not materialized (§4).
+- Biography coverage ~40%, planet descriptions 6 / 51 (§2).
+- Single homeworld per character; time is modelled only as current/former.
+- Bias in the evaluation design: questions generated from KG templates favour the KG system, so add questions only the text can answer and say so in the paper.
+- **The LLM's own knowledge:** Cosmere is popular, so Llama may answer many questions without retrieval. Frame the comparison as the model's own memory vs retrieved context (link to the brief's "knowledge conflict" topic); hallucination/faithfulness metrics separate the systems even when accuracy is similar.
+
+---
+
+## 9. References to cite
+
+- [1] Fiorelli & Stellato, *Lifting Tabular Data to RDF: A Survey*, MTSR 2021. (lifting, preprocessing)
+- [2] Scrocca et al., *Not Everybody Speaks RDF*, KGCW @ ESWC 2024. (intermediate dataframes, flexibility vs RML)
+- Agrawal et al., *Can Knowledge Graphs Reduce Hallucinations in LLMs?*, NAACL 2024. (motivation for KG grounding)
+- He et al., *G-Retriever*, NeurIPS 2024. (subgraph retrieval for QA)
+- Luo et al., *Graph-Constrained Reasoning*, ICML 2025. (faithful reasoning over the KG)
+- Optional: Chen et al., *Plan-on-Graph*, NeurIPS 2024; Li et al., *Taming Knowledge Conflicts*, ICML 2025 (if the memory-vs-context framing is used).
+
+---
+
+## 10. Admin notes for the report
+
+- The brief requires **disclosure of substantial generative-AI use** (Claude Code assisted with pipeline code, validation and analysis). Add a short statement.
+- Format: IJCAI 2-column, ≤ 8 pages (7 content + 1 references). Due **2026-12-12**. Presentations on 14, 16 and 17 December.

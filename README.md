@@ -43,10 +43,17 @@ This project transforms raw CSV records into a connected, schema-governed semant
   * `cosmere:practicesInvestiture`, `cosmere:formerlyPracticedInvestiture` (`Character` $\rightarrow$ `InvestitureConcept`)
   * `cosmere:inSystem` (`Planet` $\rightarrow$ `StarSystem`), `cosmere:inWorld` (`Organization` $\rightarrow$ `Planet`), `cosmere:originWorld` (`MagicSystem` $\rightarrow$ `Planet`)
   * `cosmere:spokenBy` (`Quote` $\rightarrow$ `Character`), `cosmere:spokenInBook` (`Quote` $\rightarrow$ `schema:Book`)
+  * `cosmere:hasParent`, `cosmere:hasSibling`, `cosmere:hasRelative` (`Character` $\rightarrow$ `Character`; sibling/relative are `owl:SymmetricProperty`)
+  * `cosmere:povCharacter` (`schema:Book` $\rightarrow$ `Character`), `cosmere:setIn` (`schema:Book` $\rightarrow$ `Planet`)
 * **Datatype Properties:**
   * `cosmere:species` (`xsd:string`)
   * `cosmere:isWorldhopper` (`xsd:boolean`)
-  * `cosmere:wordCount` (`xsd:integer`)
+  * `cosmere:wordCount` (`xsd:integer`), `cosmere:isCosmere` (`xsd:boolean`)
+  * `cosmere:characterTitle`, `cosmere:ethnicityNationality` (`xsd:string`)
+* **Reused vocabulary for text and metadata:**
+  * `dcterms:description`: character biographies, book summaries, planet/organization/magic descriptions (used as retrieval text)
+  * `schema:alternateName`: character aliases (used for entity linking)
+  * `schema:jobTitle`, `schema:genre`, `schema:datePublished`, `schema:numberOfPages`, `schema:url` (Coppermind pages)
 
 ---
 
@@ -58,7 +65,8 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 * **Planet Normalization:** Fixes only the first letter's casing (`"roshar"` $\rightarrow$ `"Roshar"`, `"First of the Sun"` unchanged), removes infobox residue (`"Roshar|nation=Alethkar"` $\rightarrow$ `"Roshar"`), removes disambiguators (`"Elegy (planet)"`), merges aliases (`"Farkeeper the Bright"` $\rightarrow$ `"Farkeeper"`), separates `* system` rows as `cosmere:StarSystem`, and filters non-places (`"Unknown"`, `"Cosmere"`, `"Silverlight"`, `"Cube"`, `"Cognitive Realm"`).
 * **Book Title Matching:** Titles are compared by a normalized key that strips Spanish translations in parentheses, series prefixes (`"Mistborn: "`), leading articles and `Vol.`/`Volume` variants, so `"The Well of Ascension"` links to `"Mistborn: The Well of Ascension"`. Referenced works missing from the bibliography (e.g. *Stonewalkers*, *Bridge Nine*) are created as `schema:Book` nodes instead of dangling.
 * **Connections Graph:** `NATIVE_OF` maps onto `cosmere:homeworld`. `IS_WORLDHOPPER` repeats `cosmere:isWorldhopper` exactly and is dropped. `MEMBER_OF` and `PRACTICES_INVESTITURE` are resolved to existing organizations or concepts. `(former)`/`(formerly)` qualifiers become the `former*` properties, and values the scraper glued together (`"Ghostbloods Devotary of Insight"`) are split against the curated organization list.
-* **Character Resolution:** Exact names come first (`"Red (Scadrial)"` stays distinct from `"Red"`), then the name with parentheses stripped, then a known-name prefix.
+* **Character Resolution:** Exact names come first (`"Red (Scadrial)"` stays distinct from `"Red"`), then the name with parentheses stripped, then the longest known name that prefixes it, then a *unique* extension (`"Dalinar"` $\rightarrow$ `"Dalinar Kholin"`). Names that are still unresolved or ambiguous are skipped rather than minted as untyped nodes (relatives: 601 of 656 mentions linked, the rest are descriptive like `"mother"` or unknown).
+* **Book Settings & POV:** `setIn` links only worlds already declared as Cosmere planets, so non-Cosmere settings (`"Earth (Modern)"`) do not become fake planets; POV characters are linked only when they resolve to a known character.
 * **Null & Placeholder Filtering:** Ignores empty strings, `NaN`, `"None"`, `"[]"`, and wiki markup such as `"|#profession=soldier"`.
 
 ---
@@ -78,11 +86,12 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 │       └── cosmere_organizations.csv
 │       └── cosmere_magic_systems.csv
 ├── knowledge/
-│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,100 triples)
+│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~22,600 triples)
 ├── src/
 │   └── data_set.py                  # Download the dataset in case of it not being present
 │   └── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
 │   └── query_kb.py                  # SPARQL verification & analytical queries
+│   └── validate_kg.py               # Integrity checks: dangling links, domain/range violations, class counts
 ├── .gitignore
 ├── README.md             
 └── requirements.txt
@@ -121,7 +130,13 @@ To ensure reliable cross-file linking, entities are resolved through one registr
    ```
    This parses the core CSV files, constructs the TBox and ABox triples, and serializes the output to `cosmere_knowledge_graph.ttl`.
 
-5. **Query the graph with SPARQL:**
+5. **Validate the graph:**
+   ```bash
+   python src/validate_kg.py            # optional: --json report.json
+   ```
+   Checks that every referenced resource is typed and every object property respects its declared domain and range; exits with code 1 on failure.
+
+6. **Query the graph with SPARQL:**
    ```bash
    python src/query_kb.py
    ```
@@ -132,5 +147,5 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 
 - [x] **Phase 1 (Checkpoint 1):** Lift core entities (`Planets`, `Books`, `Characters`, `Connections`) into RDF Turtle and validate multi-hop SPARQL queries.
 - [x] **Phase 2 (TBox & URI Refactoring):** Formalize explicit `OWL`/`RDFS` class and property axioms and separate URI namespaces (`character/`, `planet/`, `book/`).
-- [X] **Phase 3 (Schema & Dataset Expansion):** Integrate additional dataset tables (magic systems, shards, organizations, and JSON lore/text sources) while maintaining entity alignment.
+- [X] **Phase 3 (Schema & Dataset Expansion):** Integrate additional tables (organizations, magic systems, investiture glossary, quotes) and textual attributes (biographies, summaries, aliases, family links) with entity linking validated by `validate_kg.py`. *Not yet lifted: shards, metals, Radiant orders, artifacts.*
 - [ ] **Phase 4 (GraphRAG Integration):** Build a hybrid retrieval layer combining SPARQL subgraph extraction with semantic search over lore descriptions and quotes.

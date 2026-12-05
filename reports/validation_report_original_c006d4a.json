@@ -1,0 +1,86 @@
+{
+  "triples": 17374,
+  "resources": 2367,
+  "dangling_references": 1969,
+  "dangling_examples": [
+    "res:entity/army",
+    "res:entity/Shardbearer",
+    "res:entity/Cosmere_Worldhopper",
+    "res:book/White_Sand",
+    "res:entity/worldhopping",
+    "res:book/Stonewalkers",
+    "res:book/The_Well_of_Ascension",
+    "res:entity/Cognitive_Shadow",
+    "res:entity/Nahel_bond",
+    "res:book/The_Hero_of_Ages"
+  ],
+  "untyped_subjects": 0,
+  "domain_range_violations": 329,
+  "violations_by_property": {
+    "cosmere:inWorld": {
+      "domain": 0,
+      "range": 1,
+      "examples": [
+        "res:planet/Cognitive_realm (range)"
+      ]
+    },
+    "cosmere:introducedIn": {
+      "domain": 0,
+      "range": 327,
+      "examples": [
+        "res:book/Chasmfiend_Volume_2 (range)",
+        "res:book/Chasmfiend_Volume_2 (range)",
+        "res:book/Chasmfiend_Volume_2 (range)",
+        "res:book/Chasmfiend_Volume_2 (range)",
+        "res:book/Chasmfiend_Volume_2 (range)"
+      ]
+    },
+    "cosmere:spokenInBook": {
+      "domain": 0,
+      "range": 1,
+      "examples": [
+        "res:book/The_Hero_of_Ages (range)"
+      ]
+    }
+  },
+  "instances_per_class": {
+    "cosmere:Character": 2108,
+    "cosmere:Organization": 105,
+    "cosmere:Planet": 61,
+    "schema:Book": 52,
+    "cosmere:InvestitureConcept": 30,
+    "cosmere:Quote": 11
+  },
+  "description_coverage": {
+    "schema:Book": "0/52",
+    "cosmere:Character": "0/2108",
+    "cosmere:InvestitureConcept": "30/30",
+    "cosmere:Organization": "42/105",
+    "cosmere:Planet": "7/61",
+    "cosmere:Quote": "11/11"
+  },
+  "triples_per_predicate": {
+    "rdf:type": 2367,
+    "foaf:name": 2108,
+    "cosmere:isWorldhopper": 2108,
+    "cosmere:species": 2106,
+    "cosmere:introducedIn": 2103,
+    "cosmere:NATIVE_OF": 2078,
+    "cosmere:homeworld": 2078,
+    "cosmere:PRACTICES_INVESTITURE": 851,
+    "cosmere:MEMBER_OF": 720,
+    "schema:name": 196,
+    "schema:url": 105,
+    "cosmere:inWorld": 99,
+    "dcterms:description": 90,
+    "cosmere:IS_WORLDHOPPER": 66,
+    "schema:isPartOf": 52,
+    "cosmere:wordCount": 52,
+    "dcterms:title": 52,
+    "cosmere:realm": 31,
+    "cosmere:moment": 11,
+    "cosmere:spokenBy": 11,
+    "schema:text": 11,
+    "cosmere:spokenInBook": 11
+  }
+}

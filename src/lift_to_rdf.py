@@ -130,10 +130,21 @@ def resolve_character_uri(raw_name):
     cleaned = strip_parentheses(raw_name) or exact
     if cleaned in known_characters:
         return mint_uri("character", cleaned)
-    for known in known_characters:
-        if cleaned.startswith(known + " "):
-            return mint_uri("character", known)
-    return mint_uri("character", cleaned)
+    # 'Kaladin Stormblessed said' -> longest known name that prefixes it
+    prefixes = [k for k in known_characters if cleaned.startswith(k + " ")]
+    if prefixes:
+        return mint_uri("character", max(prefixes, key=len))
+    # 'Dalinar' -> 'Dalinar Kholin', but only when exactly one name fits
+    extensions = [k for k in known_characters if k.startswith(cleaned + " ")]
+    if len(extensions) == 1:
+        return mint_uri("character", extensions[0])
+    return None                                   # unresolved: never mint an untyped node
+
+def split_list(val):
+    """'a, b , c' -> ['a', 'b', 'c'] (empty and placeholder items dropped)."""
+    if not is_valid(val):
+        return []
+    return [x.strip() for x in str(val).split(",") if is_valid(x.strip())]
 
 # --- Organizations ---------------------------------------------------------
 
@@ -257,6 +268,16 @@ add_property(COSMERE.purposeIdeology, DP, COSMERE.Organization, XSD.string, "pur
 add_property(COSMERE.realm, DP, COSMERE.InvestitureConcept, XSD.string, "cosmere realm")
 add_property(COSMERE.investitureType, DP, COSMERE.MagicSystem, XSD.string, "type of investiture")
 add_property(COSMERE.moment, DP, COSMERE.Quote, XSD.string, "ideal or moment")
+add_property(COSMERE.hasParent, OP, COSMERE.Character, COSMERE.Character, "has parent")
+add_property(COSMERE.hasSibling, OP, COSMERE.Character, COSMERE.Character, "has sibling")
+add_property(COSMERE.hasRelative, OP, COSMERE.Character, COSMERE.Character, "has relative")
+g.add((COSMERE.hasSibling, RDF.type, OWL.SymmetricProperty))
+g.add((COSMERE.hasRelative, RDF.type, OWL.SymmetricProperty))
+add_property(COSMERE.povCharacter, OP, SCHEMA.Book, COSMERE.Character, "point-of-view character")
+add_property(COSMERE.setIn, OP, SCHEMA.Book, COSMERE.Planet, "set in")
+add_property(COSMERE.isCosmere, DP, SCHEMA.Book, XSD.boolean, "is part of the Cosmere")
+add_property(COSMERE.characterTitle, DP, COSMERE.Character, XSD.string, "title or epithet")
+add_property(COSMERE.ethnicityNationality, DP, COSMERE.Character, XSD.string, "ethnicity or nationality")
 
 # ---------------------------------------------------------------------------
 # ABox
@@ -296,6 +317,10 @@ def link_planet(subject, prop, raw):
         g.add((p_uri, SCHEMA.name, Literal(name, datatype=XSD.string)))
     g.add((subject, prop, p_uri))
 
+# Character names are needed before books (POV characters) and relatives.
+characters_df = pd.read_csv(base_csv / "cosmere_characters.csv")
+known_characters.update(str(n).strip() for n in characters_df["name"] if is_valid(n))
+
 print("Lifting books...")
 books_df = pd.read_csv(base_csv / "cosmere_books.csv")
 for _, row in books_df.iterrows():
@@ -306,10 +331,29 @@ for _, row in books_df.iterrows():
         g.add((b_uri, SCHEMA.isPartOf, Literal(row["series_saga"])))
     if is_valid(row.get("word_count")):
         g.add((b_uri, COSMERE.wordCount, Literal(int(row["word_count"]), datatype=XSD.integer)))
+    if is_valid(row.get("is_cosmere")):
+        g.add((b_uri, COSMERE.isCosmere, Literal(str(row["is_cosmere"]).strip().lower() == "yes", datatype=XSD.boolean)))
+    if is_valid(row.get("release_date")):
+        g.add((b_uri, SCHEMA.datePublished, Literal(str(row["release_date"]).strip(), datatype=XSD.date)))
+    if is_valid(row.get("page_count")):
+        g.add((b_uri, SCHEMA.numberOfPages, Literal(int(row["page_count"]), datatype=XSD.integer)))
+    for genre in split_list(row.get("genres")):
+        g.add((b_uri, SCHEMA.genre, Literal(genre)))
+    if is_valid(row.get("summary")):
+        g.add((b_uri, DCTERMS.description, Literal(str(row["summary"]).strip(), lang="en")))
+    # Setting: only link worlds already declared as planets, so non-Cosmere
+    # settings ("Earth (Modern)", "Detritus") do not become fake planets.
+    if is_valid(row.get("world_setting")):
+        for world in str(row["world_setting"]).split("/"):
+            w_uri = planet_uri(world)
+            if w_uri is not None and (w_uri, RDF.type, COSMERE.Planet) in g:
+                g.add((b_uri, COSMERE.setIn, w_uri))
+    for pov in split_list(row.get("pov_characters")):
+        c_uri = resolve_character_uri(pov)
+        if c_uri:
+            g.add((b_uri, COSMERE.povCharacter, c_uri))
 
 print("Lifting characters...")
-characters_df = pd.read_csv(base_csv / "cosmere_characters.csv")
-known_characters.update(str(n).strip() for n in characters_df["name"] if is_valid(n))
 for _, row in characters_df.iterrows():
     if not is_valid(row.get("name")):
         continue
@@ -326,6 +370,34 @@ for _, row in characters_df.iterrows():
     b_uri = resolve_book(row.get("introduced_in"))
     if b_uri:
         g.add((c_uri, COSMERE.introducedIn, b_uri))
+
+    # Textual attributes: used by entity linking (aliases) and retrieval (biography)
+    for alias in split_list(row.get("aliases")):
+        g.add((c_uri, SCHEMA.alternateName, Literal(alias)))
+    for title in split_list(row.get("titles")):
+        g.add((c_uri, COSMERE.characterTitle, Literal(title)))
+    if is_valid(row.get("profession")):
+        g.add((c_uri, SCHEMA.jobTitle, Literal(str(row["profession"]).strip())))
+    if is_valid(row.get("ethnicity_nationality")):
+        g.add((c_uri, COSMERE.ethnicityNationality, Literal(str(row["ethnicity_nationality"]).strip())))
+    if is_valid(row.get("biography_summary")):
+        g.add((c_uri, DCTERMS.description, Literal(str(row["biography_summary"]).strip(), lang="en")))
+    if is_valid(row.get("coppermind_url")):
+        g.add((c_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip().replace(" ", "_"))))
+
+    # "Parents: A, B | Siblings: C | Relatives: D" -> links to known characters only;
+    # descriptive entries such as "mother" or unknown names are skipped.
+    if is_valid(row.get("relatives")):
+        for part in str(row["relatives"]).split("|"):
+            label, _, values = part.partition(":")
+            prop = {"parents": COSMERE.hasParent, "siblings": COSMERE.hasSibling,
+                    "relatives": COSMERE.hasRelative}.get(label.strip().lower())
+            if prop is None:
+                continue
+            for rel in split_list(values):
+                r_uri = resolve_character_uri(rel)
+                if r_uri and r_uri != c_uri:
+                    g.add((c_uri, prop, r_uri))
 
 print("Lifting organizations...")
 orgs_df = pd.read_csv(base_csv / "cosmere_organizations.csv")
@@ -388,6 +460,8 @@ for _, row in links_df.iterrows():
     if not (is_valid(row.get("source")) and is_valid(row.get("target")) and is_valid(row.get("relation"))):
         continue
     s_uri = resolve_character_uri(row["source"])
+    if s_uri is None:
+        continue
     relation, target = str(row["relation"]).strip(), row["target"]
     former = is_former(target)
     if relation == "NATIVE_OF":
