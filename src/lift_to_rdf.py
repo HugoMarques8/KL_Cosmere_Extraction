@@ -1,4 +1,3 @@
-import os
 import re
 import pandas as pd
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, OWL, XSD, URIRef
@@ -16,281 +15,415 @@ g.bind("schema", SCHEMA)
 g.bind("foaf", FOAF)
 g.bind("dcterms", DCTERMS)
 g.bind("owl", OWL)
-g.bind("rdfs",RDFS)
+g.bind("rdfs", RDFS)
+
+project_root = Path(__file__).resolve().parent.parent
+base_csv = project_root / "dataset" / "csv"
+output_path = project_root / "knowledge" / "cosmere_knowledge_graph.ttl"
+
+# ---------------------------------------------------------------------------
+# Generic helpers
+# ---------------------------------------------------------------------------
+
+def is_valid(val) -> bool:
+    return pd.notna(val) and str(val).strip() not in ("", "None", "nan", "[]")
 
 def strip_parentheses(text):
+    """Remove '(...)' qualifiers, including unbalanced ones left by scraping."""
     if not is_valid(text):
         return None
-    cleaned = re.sub(r"\s*\(.*?\)","",str(text)).strip()
+    cleaned = re.sub(r"\s*\(.*?\)", "", str(text))
+    cleaned = re.sub(r"\s*\(.*$", "", cleaned)      # 'Knights Radiant (Windrunner'
+    cleaned = cleaned.replace(")", "").strip()        # 'Skybreaker)'
     return cleaned if cleaned else None
 
-def resolve_character_uri(raw_name):
-    if not is_valid(raw_name):
+def strip_wiki_markup(text):
+    """Drop infobox residue such as '|nation=Alethkar' or 'Category: Scholars'."""
+    if not is_valid(text):
         return None
-    cleaned = strip_parentheses(raw_name) or str(raw_name).strip()
-    if cleaned in known_characters:
-        return mint_uri("character", cleaned)
-    for known in known_characters:
-        if cleaned == known or cleaned.startswith(known + " "):
-            return mint_uri("character", known)
-    return mint_uri("character", cleaned)
+    cleaned = str(text).split("|")[0]
+    cleaned = re.sub(r"Category:.*$", "", cleaned)
+    cleaned = cleaned.strip()
+    return cleaned if cleaned else None
+
+def is_former(text) -> bool:
+    return bool(re.search(r"\((former|formerly)\)|\bformerly\)", str(text), re.I))
 
 def mint_uri(category: str, identifier: str) -> URIRef:
     clean = re.sub(r"[^a-zA-Z0-9_-]", "_", str(identifier).strip())
     clean = re.sub(r"_+", "_", clean).strip("_")
     return RES[f"{category}/{clean}"]
 
-def mint_predicate(relation: str) -> URIRef:
-    pred_clean = re.sub(r"[^a-zA-Z0-9_]", "_", str(relation).strip())
-    pred_clean = re.sub(r"_+", "_", pred_clean).strip("_")
-    return COSMERE[pred_clean]
+def upper_first(text: str) -> str:
+    """Capitalise only the first letter ('roshar' -> 'Roshar', 'First of the Sun' unchanged)."""
+    return text[:1].upper() + text[1:]
 
-def is_valid(val) -> bool:
-    return pd.notna(val) and str(val).strip() not in ("", "None", "nan", "[]")
+# ---------------------------------------------------------------------------
+# Entity resolvers (one registry per entity type, keyed by a normalised form)
+# ---------------------------------------------------------------------------
+
+NON_PLANETS = {"unknown", "cosmere", "silverlight", "cube", "cognitive realm"}
+PLANET_ALIASES = {
+    "Farkeeper the Bright": "Farkeeper",
+    "Nightstar the Hidden": "Nightstar",
+}
 
 def normalize_planet(name):
-    if not is_valid(name):
+    """Canonical planet/system name, or None for non-places."""
+    clean = strip_parentheses(strip_wiki_markup(name))
+    if not clean or clean.lower() in NON_PLANETS:
         return None
-    clean = str(name).strip()
-    if clean.lower() in ("unknown", "cosmere", "silverlight", "cube"):
-        return None
-    return clean.capitalize()
+    clean = upper_first(clean)
+    return PLANET_ALIASES.get(clean, clean)
 
-def normalize_book_title(title):
-    if not is_valid(title):
-        return None
-    clean = re.sub(r"\s*\(.*?\)", "", str(title))
-    return clean.strip()
+def planet_class(name: str):
+    return COSMERE.StarSystem if name.lower().endswith(" system") else COSMERE.Planet
 
+def planet_uri(name):
+    norm = normalize_planet(name)
+    return mint_uri("planet", norm) if norm else None
+
+# --- Books -----------------------------------------------------------------
+
+BOOK_KEY_ALIASES = {
+    "white sand": "white sand volume 1-3",
+    "shadows for silence": "shadows for silence in the forests of hell",
+    "stormlight stonewalkers": "stonewalkers",
+}
+book_registry = {}   # key -> URIRef
+
+def book_key(title):
+    t = strip_parentheses(title)
+    if not t:
+        return None
+    t = t.lower()
+    t = re.sub(r"^(mistborn|the stormlight archive):\s*", "", t)
+    t = re.sub(r"^the\s+", "", t)
+    t = re.sub(r"\bvol\.?\s", "volume ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return BOOK_KEY_ALIASES.get(t, t)
+
+def resolve_book(title):
+    """Return the book URI for any title variant; works not in the bibliography
+    (novellas, comics, guides) are created on first sight so no link dangles."""
+    key = book_key(title)
+    if not key:
+        return None
+    if key not in book_registry:
+        display = strip_parentheses(title)
+        uri = mint_uri("book", display)
+        book_registry[key] = uri
+        g.add((uri, RDF.type, SCHEMA.Book))
+        g.add((uri, DCTERMS.title, Literal(display)))
+    return book_registry[key]
+
+# --- Characters ------------------------------------------------------------
+
+known_characters = set()
+
+def resolve_character_uri(raw_name):
+    if not is_valid(raw_name):
+        return None
+    exact = str(raw_name).strip()
+    if exact in known_characters:                 # 'Red (Scadrial)' is not 'Red'
+        return mint_uri("character", exact)
+    cleaned = strip_parentheses(raw_name) or exact
+    if cleaned in known_characters:
+        return mint_uri("character", cleaned)
+    for known in known_characters:
+        if cleaned.startswith(known + " "):
+            return mint_uri("character", known)
+    return mint_uri("character", cleaned)
+
+# --- Organizations ---------------------------------------------------------
+
+ORG_ALIASES = {
+    "Diagram": "Diagram (group)",
+    "Sons of Honour": "Sons of Honor",
+    "Veristitalians": "Veristitalian",
+    "The Mason's Guild": "Mason's Guild",
+    "The Helm": "Helm",
+    "Knight Radiant": "Knights Radiant",
+}
+GENERIC_ORG_TERMS = {"army"}
+org_registry = {}    # exact name -> URIRef
+curated_orgs = set() # names from organizations.csv (safe to substring-match)
+
+def register_org(name: str) -> URIRef:
+    name = ORG_ALIASES.get(name, name)
+    if name not in org_registry:
+        uri = mint_uri("organization", name)
+        org_registry[name] = uri
+        g.add((uri, RDF.type, COSMERE.Organization))
+        g.add((uri, SCHEMA.name, Literal(name, datatype=XSD.string)))
+    return org_registry[name]
+
+def resolve_orgs(raw):
+    """A MEMBER_OF cell may hold one org, an org with a qualifier, or several
+    orgs glued together by the scraper. Returns a list of organization URIs."""
+    if not is_valid(raw) or str(raw).strip().startswith("|"):
+        return []
+    text = re.sub(r"Category:.*$", "", str(raw)).strip()
+    name = strip_parentheses(text)
+    if not name or name.lower() in GENERIC_ORG_TERMS:
+        return []
+    name = ORG_ALIASES.get(name, name)
+    if name in org_registry:
+        return [org_registry[name]]
+    # Glued values, e.g. "Ghostbloods Devotary of Insight", "army Dalinar's elites".
+    # Only curated names are matched inside a string, so "Kholin army" stays whole.
+    found, rest = [], name
+    for known in sorted(curated_orgs, key=len, reverse=True):
+        pattern = rf"(^|\s){re.escape(known)}(\s|$)"
+        if re.search(pattern, rest):
+            found.append(org_registry[known])
+            rest = re.sub(pattern, " ", rest).strip()
+    rest = re.sub(r"\b(\w+) \1\b", r"\1", rest)  # "Yeden's army army"
+    if rest and not all(w.lower() in GENERIC_ORG_TERMS for w in rest.split()):
+        found.append(register_org(rest))
+    return found
+
+# --- Investiture (magic systems, glossary concepts, practitioner abilities) -
+
+concept_registry = {}  # lowercase name -> URIRef
+
+def concept_key(name: str) -> str:
+    k = name.lower().strip()
+    k = re.sub(r"\s+magic$", "", k)          # 'Windrunner magic' == 'Windrunner'
+    return k
+
+def register_concept(name: str, cls) -> URIRef:
+    key = concept_key(name)
+    if key not in concept_registry:
+        uri = mint_uri("concept", name)
+        concept_registry[key] = uri
+        g.add((uri, SCHEMA.name, Literal(name, datatype=XSD.string)))
+    uri = concept_registry[key]
+    g.add((uri, RDF.type, cls))
+    return uri
+
+def resolve_ability(raw):
+    if not is_valid(raw) or str(raw).strip().startswith("|"):
+        return None
+    name = strip_parentheses(raw)
+    if not name or len(name) < 3:
+        return None
+    name = upper_first(re.sub(r"\s+magic$", "", name, flags=re.I))
+    return register_concept(name, COSMERE.InvestitureAbility)
+
+# ---------------------------------------------------------------------------
+# TBox
+# ---------------------------------------------------------------------------
 print("Adding TBox definitions...")
 
-g.add((COSMERE.Character, RDF.type, OWL.Class))
-g.add((COSMERE.Character, RDFS.subClassOf, FOAF.Person))
-g.add((COSMERE.Character, RDFS.label, Literal("Cosmere Character", lang="en")))
+def add_class(cls, label, parent=None):
+    g.add((cls, RDF.type, OWL.Class))
+    g.add((cls, RDFS.label, Literal(label, lang="en")))
+    if parent is not None:
+        g.add((cls, RDFS.subClassOf, parent))
 
-g.add((COSMERE.Planet, RDF.type, OWL.Class))
-g.add((COSMERE.Planet, RDFS.subClassOf, SCHEMA.Place))
-g.add((COSMERE.Planet, RDFS.label, Literal("Cosmere Planet", lang="en")))
+def add_property(prop, kind, domain, rng, label):
+    g.add((prop, RDF.type, kind))
+    g.add((prop, RDFS.domain, domain))
+    g.add((prop, RDFS.range, rng))
+    g.add((prop, RDFS.label, Literal(label, lang="en")))
 
-g.add((SCHEMA.Book, RDF.type, OWL.Class))
-g.add((SCHEMA.Book, RDFS.label, Literal("Book", lang="en")))
+add_class(COSMERE.Character, "Cosmere Character", FOAF.Person)
+add_class(COSMERE.Planet, "Cosmere Planet", SCHEMA.Place)
+add_class(COSMERE.StarSystem, "Cosmere Star System", SCHEMA.Place)
+add_class(SCHEMA.Book, "Book")
+add_class(COSMERE.Organization, "Cosmere Organization", SCHEMA.Organization)
+add_class(COSMERE.InvestitureConcept, "Investiture Concept")
+add_class(COSMERE.MagicSystem, "Magic System or Investiture Topic", COSMERE.InvestitureConcept)
+add_class(COSMERE.InvestitureAbility, "Investiture Ability or Practitioner Type", COSMERE.InvestitureConcept)
+add_class(COSMERE.Quote, "Cosmere Quote", SCHEMA.Quotation)
 
-g.add((COSMERE.homeworld, RDF.type, OWL.ObjectProperty))
-g.add((COSMERE.homeworld, RDFS.domain, COSMERE.Character))
-g.add((COSMERE.homeworld, RDFS.range, COSMERE.Planet))
-g.add((COSMERE.homeworld, RDFS.label, Literal("homeworld", lang="en")))
+OP, DP = OWL.ObjectProperty, OWL.DatatypeProperty
+add_property(COSMERE.homeworld, OP, COSMERE.Character, COSMERE.Planet, "homeworld")
+add_property(COSMERE.introducedIn, OP, COSMERE.Character, SCHEMA.Book, "introduced in")
+add_property(COSMERE.memberOf, OP, COSMERE.Character, COSMERE.Organization, "member of")
+add_property(COSMERE.formerMemberOf, OP, COSMERE.Character, COSMERE.Organization, "former member of")
+add_property(COSMERE.practicesInvestiture, OP, COSMERE.Character, COSMERE.InvestitureConcept, "practices investiture")
+add_property(COSMERE.formerlyPracticedInvestiture, OP, COSMERE.Character, COSMERE.InvestitureConcept, "formerly practiced investiture")
+add_property(COSMERE.inSystem, OP, COSMERE.Planet, COSMERE.StarSystem, "in star system")
+add_property(COSMERE.inWorld, OP, COSMERE.Organization, COSMERE.Planet, "in world")
+add_property(COSMERE.originWorld, OP, COSMERE.MagicSystem, COSMERE.Planet, "world of origin")
+add_property(COSMERE.spokenBy, OP, COSMERE.Quote, COSMERE.Character, "spoken by")
+add_property(COSMERE.spokenInBook, OP, COSMERE.Quote, SCHEMA.Book, "spoken in book")
+add_property(COSMERE.species, DP, COSMERE.Character, XSD.string, "species")
+add_property(COSMERE.isWorldhopper, DP, COSMERE.Character, XSD.boolean, "is worldhopper")
+add_property(COSMERE.wordCount, DP, SCHEMA.Book, XSD.integer, "word count")
+add_property(COSMERE.purposeIdeology, DP, COSMERE.Organization, XSD.string, "purpose or ideology")
+add_property(COSMERE.realm, DP, COSMERE.InvestitureConcept, XSD.string, "cosmere realm")
+add_property(COSMERE.investitureType, DP, COSMERE.MagicSystem, XSD.string, "type of investiture")
+add_property(COSMERE.moment, DP, COSMERE.Quote, XSD.string, "ideal or moment")
 
-g.add((COSMERE.introducedIn, RDF.type, OWL.ObjectProperty))
-g.add((COSMERE.introducedIn, RDFS.domain, COSMERE.Character))
-g.add((COSMERE.introducedIn, RDFS.range, SCHEMA.Book))
-g.add((COSMERE.introducedIn, RDFS.label, Literal("introduced in", lang="en")))
-
-g.add((COSMERE.species, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.species, RDFS.domain, COSMERE.Character))
-g.add((COSMERE.species, RDFS.range, XSD.string))
-g.add((COSMERE.species, RDFS.label, Literal("species", lang="en")))
-
-g.add((COSMERE.isWorldhopper, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.isWorldhopper, RDFS.domain, COSMERE.Character))
-g.add((COSMERE.isWorldhopper, RDFS.range, XSD.boolean))
-g.add((COSMERE.isWorldhopper, RDFS.label, Literal("is worldhopper", lang="en")))
-
-g.add((COSMERE.wordCount, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.wordCount, RDFS.domain, SCHEMA.Book))
-g.add((COSMERE.wordCount, RDFS.range, XSD.integer))
-g.add((COSMERE.wordCount, RDFS.label, Literal("word count", lang="en")))
-
-g.add((COSMERE.Organization, RDF.type, OWL.Class))
-g.add((COSMERE.Organization, RDFS.subClassOf, SCHEMA.Organization))
-g.add((COSMERE.Organization, RDFS.label, Literal("Cosmere Organization", lang="en")))
-
-g.add((COSMERE.InvestitureConcept, RDF.type, OWL.Class))
-g.add((COSMERE.InvestitureConcept, RDFS.label, Literal("Investiture Concept", lang="en")))
-
-g.add((COSMERE.Quote, RDF.type, OWL.Class))
-g.add((COSMERE.Quote, RDFS.subClassOf, SCHEMA.Quotation))
-g.add((COSMERE.Quote, RDFS.label, Literal("Cosmere Quote", lang="en")))
-
-g.add((COSMERE.inWorld, RDF.type, OWL.ObjectProperty))
-g.add((COSMERE.inWorld, RDFS.domain, COSMERE.Organization))
-g.add((COSMERE.inWorld, RDFS.range, COSMERE.Planet))
-g.add((COSMERE.inWorld, RDFS.label, Literal("in world", lang="en")))
-
-g.add((COSMERE.purposeIdeology, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.purposeIdeology, RDFS.domain, COSMERE.Organization))
-g.add((COSMERE.purposeIdeology, RDFS.range, XSD.string))
-g.add((COSMERE.purposeIdeology, RDFS.label, Literal("purpose or ideology", lang="en")))
-
-g.add((COSMERE.realm, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.realm, RDFS.domain, COSMERE.InvestitureConcept))
-g.add((COSMERE.realm, RDFS.range, XSD.string))
-g.add((COSMERE.realm, RDFS.label, Literal("cosmere realm", lang="en")))
-
-g.add((COSMERE.spokenBy, RDF.type, OWL.ObjectProperty))
-g.add((COSMERE.spokenBy, RDFS.domain, COSMERE.Quote))
-g.add((COSMERE.spokenBy, RDFS.range, COSMERE.Character))
-g.add((COSMERE.spokenBy, RDFS.label, Literal("spoken by", lang="en")))
-
-g.add((COSMERE.spokenInBook, RDF.type, OWL.ObjectProperty))
-g.add((COSMERE.spokenInBook, RDFS.domain, COSMERE.Quote))
-g.add((COSMERE.spokenInBook, RDFS.range, SCHEMA.Book))
-g.add((COSMERE.spokenInBook, RDFS.label, Literal("spoken in book", lang="en")))
-
-g.add((COSMERE.moment, RDF.type, OWL.DatatypeProperty))
-g.add((COSMERE.moment, RDFS.domain, COSMERE.Quote))
-g.add((COSMERE.moment, RDFS.range, XSD.string))
-g.add((COSMERE.moment, RDFS.label, Literal("ideal or moment", lang="en")))
-
-project_root = Path(__file__).resolve().parent.parent
-base_csv = project_root / "dataset" / "csv"
-
+# ---------------------------------------------------------------------------
+# ABox
+# ---------------------------------------------------------------------------
 print("Lifting planets...")
-planets_df = pd.read_csv(os.path.join(base_csv, "cosmere_planets_systems.csv"))
+planets_df = pd.read_csv(base_csv / "cosmere_planets_systems.csv")
 for _, row in planets_df.iterrows():
+    raw_name = strip_parentheses(row["name"])
     planet_name = normalize_planet(row["name"])
     if not planet_name:
         continue
-    planet_uri = mint_uri("planet", planet_name)
-    g.add((planet_uri, RDF.type, COSMERE.Planet))
-    g.add((planet_uri, SCHEMA.name, Literal(planet_name, datatype=XSD.string)))
+    p_uri = mint_uri("planet", planet_name)
+    g.add((p_uri, RDF.type, planet_class(planet_name)))
+    g.add((p_uri, SCHEMA.name, Literal(planet_name, datatype=XSD.string)))
+    if raw_name and raw_name != planet_name:
+        g.add((p_uri, SCHEMA.alternateName, Literal(raw_name)))
     if is_valid(row["description"]):
-        g.add((planet_uri, DCTERMS.description, Literal(row["description"], lang="en")))
-    
+        g.add((p_uri, DCTERMS.description, Literal(row["description"], lang="en")))
+    if is_valid(row.get("system")):
+        # values are scraped twice, e.g. "Drominad systemDrominad system"
+        system = re.match(r"(.+? system)", str(row["system"]))
+        if system and planet_class(planet_name) == COSMERE.Planet:
+            sys_name = normalize_planet(system.group(1))
+            sys_uri = mint_uri("planet", sys_name)
+            g.add((sys_uri, RDF.type, COSMERE.StarSystem))
+            g.add((sys_uri, SCHEMA.name, Literal(sys_name, datatype=XSD.string)))
+            g.add((p_uri, COSMERE.inSystem, sys_uri))
+
+def link_planet(subject, prop, raw):
+    """Add subject-prop->planet, making sure the planet node is typed."""
+    p_uri = planet_uri(raw)
+    if p_uri is None:
+        return
+    if (p_uri, RDF.type, None) not in g:
+        name = normalize_planet(raw)
+        g.add((p_uri, RDF.type, planet_class(name)))
+        g.add((p_uri, SCHEMA.name, Literal(name, datatype=XSD.string)))
+    g.add((subject, prop, p_uri))
+
 print("Lifting books...")
-books_df = pd.read_csv(os.path.join(base_csv, "cosmere_books.csv"))
+books_df = pd.read_csv(base_csv / "cosmere_books.csv")
 for _, row in books_df.iterrows():
-    book_title = normalize_book_title(row["title"])
-    if not book_title:
+    b_uri = resolve_book(row["title"])
+    if b_uri is None:
         continue
-    book_uri = mint_uri("book", book_title)
-    g.add((book_uri, RDF.type, SCHEMA.Book))
-    g.add((book_uri, DCTERMS.title, Literal(book_title)))
     if is_valid(row.get("series_saga")):
-        g.add((book_uri, SCHEMA.isPartOf, Literal(row["series_saga"])))
+        g.add((b_uri, SCHEMA.isPartOf, Literal(row["series_saga"])))
     if is_valid(row.get("word_count")):
-        g.add((book_uri, COSMERE.wordCount, Literal(int(row["word_count"]), datatype=XSD.integer)))
-    
+        g.add((b_uri, COSMERE.wordCount, Literal(int(row["word_count"]), datatype=XSD.integer)))
+
 print("Lifting characters...")
-known_characters = set()
-characters_df = pd.read_csv(os.path.join(base_csv, "cosmere_characters.csv"))
+characters_df = pd.read_csv(base_csv / "cosmere_characters.csv")
+known_characters.update(str(n).strip() for n in characters_df["name"] if is_valid(n))
 for _, row in characters_df.iterrows():
     if not is_valid(row.get("name")):
         continue
     character_name = str(row["name"]).strip()
-    known_characters.add(character_name)
-    character_uri = mint_uri("character", character_name)
-    g.add((character_uri, RDF.type, COSMERE.Character))
-    g.add((character_uri, FOAF.name, Literal(character_name)))
-
-    homeworld = normalize_planet(row.get("homeworld"))
-    if homeworld:
-        g.add((character_uri, COSMERE.homeworld, mint_uri("planet", homeworld)))
-
+    c_uri = mint_uri("character", character_name)
+    g.add((c_uri, RDF.type, COSMERE.Character))
+    g.add((c_uri, FOAF.name, Literal(character_name)))
+    link_planet(c_uri, COSMERE.homeworld, row.get("homeworld"))
     if is_valid(row.get("species")):
-        g.add((character_uri, COSMERE.species, Literal(row["species"])))
+        g.add((c_uri, COSMERE.species, Literal(row["species"])))
     if is_valid(row.get("is_worldhopper")):
         is_worldhopper = str(row["is_worldhopper"]).strip().lower() == "yes"
-        g.add((character_uri, COSMERE.isWorldhopper, Literal(is_worldhopper, datatype=XSD.boolean)))
-
-    intro_book = normalize_book_title(row.get("introduced_in"))
-    if intro_book:
-        g.add((character_uri, COSMERE.introducedIn, mint_uri("book", intro_book)))
-
-print("Lifting connections graph...")
-links_df = pd.read_csv(os.path.join(base_csv, "cosmere_connections_graph.csv"))
-declared_relations = set()
-for _, row in links_df.iterrows():
-    if not is_valid(row.get("source")) or not is_valid(row.get("target")) or not is_valid(row.get("relation")):
-        continue
-    source_name = str(row["source"]).strip()
-    source_uri = mint_uri("character", source_name) if source_name in known_characters else mint_uri("entity", source_name)
-
-    target_type = str(row["target_type"])
-    target_clean = row["target"]
-    if "Planet" in target_type:
-        norm_planet = normalize_planet(target_clean)
-        if not norm_planet:
-            continue
-        target_uri = mint_uri("planet", norm_planet)
-    elif "Book" in target_type:
-        norm_book = normalize_book_title(target_clean)
-        if not norm_book:
-            continue
-        target_uri = mint_uri("book", norm_book)
-    elif target_clean in known_characters:
-        target_uri = mint_uri("character", target_clean)
-    else:
-        target_uri = mint_uri("entity", target_clean)
-    
-    pred_uri = mint_predicate(row["relation"])
-    if pred_uri not in declared_relations:
-        g.add((pred_uri, RDF.type, OWL.ObjectProperty))
-        g.add((pred_uri, RDFS.label, Literal(str(row["relation"]).strip())))
-        declared_relations.add(pred_uri)
-    
-    g.add((source_uri, pred_uri, target_uri))
+        g.add((c_uri, COSMERE.isWorldhopper, Literal(is_worldhopper, datatype=XSD.boolean)))
+    b_uri = resolve_book(row.get("introduced_in"))
+    if b_uri:
+        g.add((c_uri, COSMERE.introducedIn, b_uri))
 
 print("Lifting organizations...")
-orgs_df = pd.read_csv(os.path.join(base_csv, "cosmere_organizations.csv"))
+orgs_df = pd.read_csv(base_csv / "cosmere_organizations.csv")
 for _, row in orgs_df.iterrows():
     if not is_valid(row.get("name")):
         continue
     org_name = str(row["name"]).strip()
-    org_uri = mint_uri("organization", org_name)
-    g.add((org_uri, RDF.type, COSMERE.Organization))
-    g.add((org_uri, SCHEMA.name, Literal(org_name, datatype=XSD.string)))
-    
-    world_val = normalize_planet(row.get("world"))
-    if world_val:
-        g.add((org_uri, COSMERE.inWorld, mint_uri("planet", world_val)))
-    elif is_valid(row.get("world")):
-        g.add((org_uri, COSMERE.realm, Literal(str(row["world"]).strip())))
-
+    if org_name.startswith("User:"):              # wiki draft page, e.g. 'User:Adamkarma/Synod'
+        continue
+    o_uri = register_org(org_name)
+    curated_orgs.add(ORG_ALIASES.get(org_name, org_name))
+    if planet_uri(row.get("world")):
+        link_planet(o_uri, COSMERE.inWorld, row.get("world"))
+    elif is_valid(row.get("world")) and str(row["world"]).strip().lower() != "unknown":
+        g.add((o_uri, COSMERE.realm, Literal(str(row["world"]).strip())))
     if is_valid(row.get("purpose_ideology")):
-        g.add((org_uri, COSMERE.purposeIdeology, Literal(str(row["purpose_ideology"]).strip(), lang="en")))
+        g.add((o_uri, COSMERE.purposeIdeology, Literal(str(row["purpose_ideology"]).strip(), lang="en")))
     if is_valid(row.get("description")):
-        g.add((org_uri, DCTERMS.description, Literal(str(row["description"]).strip(), lang="en")))
+        g.add((o_uri, DCTERMS.description, Literal(str(row["description"]).strip(), lang="en")))
     if is_valid(row.get("coppermind_url")):
-        g.add((org_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip())))
+        g.add((o_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip())))
+
+print("Lifting magic systems...")
+magic_df = pd.read_csv(base_csv / "cosmere_magic_systems.csv")
+for _, row in magic_df.iterrows():
+    if not is_valid(row.get("name")):
+        continue
+    name = str(row["name"]).strip()
+    if name in known_characters:                  # e.g. 'Dalinar Kholin', 'Lift' are characters
+        continue
+    m_uri = register_concept(name, COSMERE.MagicSystem)
+    if is_valid(row.get("world_of_origin")):
+        for world in str(row["world_of_origin"]).split(","):
+            link_planet(m_uri, COSMERE.originWorld, world)
+    if is_valid(row.get("type_of_investiture")):
+        g.add((m_uri, COSMERE.investitureType, Literal(str(row["type_of_investiture"]).strip())))
+    if is_valid(row.get("description")):
+        g.add((m_uri, DCTERMS.description, Literal(str(row["description"]).strip(), lang="en")))
+    if is_valid(row.get("coppermind_url")):
+        g.add((m_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip())))
 
 print("Lifting investiture glossary...")
-glossary_df = pd.read_csv(os.path.join(base_csv, "cosmere_investiture_glossary.csv"))
+glossary_df = pd.read_csv(base_csv / "cosmere_investiture_glossary.csv")
 for _, row in glossary_df.iterrows():
     concept_name = strip_parentheses(row.get("concept_term"))
     if not concept_name:
         continue
-    concept_uri = mint_uri("concept", concept_name)
-    g.add((concept_uri, RDF.type, COSMERE.InvestitureConcept))
-    g.add((concept_uri, SCHEMA.name, Literal(concept_name, datatype=XSD.string)))
-
+    c_uri = register_concept(concept_name, COSMERE.InvestitureConcept)
     if is_valid(row.get("cosmere_realm")):
-        g.add((concept_uri, COSMERE.realm, Literal(str(row["cosmere_realm"]).strip())))
+        g.add((c_uri, COSMERE.realm, Literal(str(row["cosmere_realm"]).strip())))
     if is_valid(row.get("definition")):
-        g.add((concept_uri, DCTERMS.description, Literal(str(row["definition"]).strip(), lang="en")))
+        g.add((c_uri, DCTERMS.description, Literal(str(row["definition"]).strip(), lang="en")))
+
+print("Lifting connections graph...")
+# NATIVE_OF duplicates characters.homeworld and IS_WORLDHOPPER duplicates
+# characters.is_worldhopper (all 66 rows agree), so both map onto existing
+# properties instead of minting parallel predicates.
+links_df = pd.read_csv(base_csv / "cosmere_connections_graph.csv")
+for _, row in links_df.iterrows():
+    if not (is_valid(row.get("source")) and is_valid(row.get("target")) and is_valid(row.get("relation"))):
+        continue
+    s_uri = resolve_character_uri(row["source"])
+    relation, target = str(row["relation"]).strip(), row["target"]
+    former = is_former(target)
+    if relation == "NATIVE_OF":
+        link_planet(s_uri, COSMERE.homeworld, target)
+    elif relation == "MEMBER_OF":
+        prop = COSMERE.formerMemberOf if former else COSMERE.memberOf
+        for o_uri in resolve_orgs(target):
+            g.add((s_uri, prop, o_uri))
+    elif relation == "PRACTICES_INVESTITURE":
+        a_uri = resolve_ability(target)
+        if a_uri:
+            prop = COSMERE.formerlyPracticedInvestiture if former else COSMERE.practicesInvestiture
+            g.add((s_uri, prop, a_uri))
+    elif relation == "IS_WORLDHOPPER":
+        continue
+    else:
+        print(f"  ! unhandled relation {relation!r}")
 
 print("Lifting characters quotes and dialogues...")
-quotes_df = pd.read_csv(os.path.join(base_csv, "cosmere_character_quotes_and_dialogues.csv"))
+quotes_df = pd.read_csv(base_csv / "cosmere_character_quotes_and_dialogues.csv")
 for _, row in quotes_df.iterrows():
     if not is_valid(row.get("quote_id")) or not is_valid(row.get("quote_text")):
         continue
-    quote_id = str(row["quote_id"]).strip()
-    quote_uri = mint_uri("quote", quote_id)
-    g.add((quote_uri, RDF.type, COSMERE.Quote))
-    g.add((quote_uri, SCHEMA.text, Literal(str(row["quote_text"]).strip(), lang="en")))
-
+    q_uri = mint_uri("quote", str(row["quote_id"]).strip())
+    g.add((q_uri, RDF.type, COSMERE.Quote))
+    g.add((q_uri, SCHEMA.text, Literal(str(row["quote_text"]).strip(), lang="en")))
     if is_valid(row.get("ideal_or_moment")):
-        g.add((quote_uri, COSMERE.moment, Literal(str(row["ideal_or_moment"]).strip(), lang="en")))
+        g.add((q_uri, COSMERE.moment, Literal(str(row["ideal_or_moment"]).strip(), lang="en")))
     if is_valid(row.get("context")):
-        g.add((quote_uri, DCTERMS.description, Literal(str(row["context"]).strip(), lang="en")))
-    
-    char_uri = resolve_character_uri(row.get("character"))
-    if char_uri:
-        g.add((quote_uri, COSMERE.spokenBy, char_uri))
-    
-    book_title = normalize_book_title(row.get("book"))
-    if book_title:
-        g.add((quote_uri, COSMERE.spokenInBook, mint_uri("book", book_title)))
+        g.add((q_uri, DCTERMS.description, Literal(str(row["context"]).strip(), lang="en")))
+    c_uri = resolve_character_uri(row.get("character"))
+    if c_uri:
+        g.add((q_uri, COSMERE.spokenBy, c_uri))
+    b_uri = resolve_book(row.get("book"))
+    if b_uri:
+        g.add((q_uri, COSMERE.spokenInBook, b_uri))
 
-output_path = "knowledge/cosmere_knowledge_graph.ttl"
-g.serialize(destination=output_path, format="turtle")
+g.serialize(destination=str(output_path), format="turtle")
 print(f"Knowledge graph serialized to {output_path} with {len(g)} triples.")

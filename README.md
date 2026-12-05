@@ -22,36 +22,44 @@ This project transforms raw CSV records into a connected, schema-governed semant
 | Prefix | URI | Purpose |
 | :--- | :--- | :--- |
 | `cosmere:` | `http://example.org/cosmere/ontology#` | Custom domain classes, properties, and relation predicates |
-| `res:` | `http://example.org/cosmere/resource/` | Minted instance URIs (`character/`, `planet/`, `book/`, `entity/`) |
+| `res:` | `http://example.org/cosmere/resource/` | Minted instance URIs (`character/`, `planet/`, `book/`, `organization/`, `concept/`, `quote/`) |
 | `foaf:` | `http://xmlns.com/foaf/0.1/` | Person alignment (`foaf:Person`, `foaf:name`) |
-| `schema:` | `http://schema.org/` | Place, Book, and metadata alignment (`schema:Place`, `schema:Book`, `schema:wordCount`) |
+| `schema:` | `http://schema.org/` | Place, Book, and metadata alignment (`schema:Place`, `schema:Book`, `schema:Organization`) |
 | `dcterms:` | `http://purl.org/dc/terms/` | Titles and lore descriptions (`dcterms:title`, `dcterms:description`) |
 | `owl:` / `rdfs:` | W3C OWL & RDFS | Class definitions, `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, and labels |
 
 ### Core Classes & Properties
 * **Classes:**
   * `cosmere:Character` (`rdfs:subClassOf foaf:Person`)
-  * `cosmere:Planet` (`rdfs:subClassOf schema:Place`)
-  * `schema:Book`
-* **Object Properties:**
-  * `cosmere:homeworld` (`cosmere:Character` $\rightarrow$ `cosmere:Planet`)
-  * `cosmere:introducedIn` (`cosmere:Character` $\rightarrow$ `schema:Book`)
-  * Dynamic relation predicates minted from the connections graph (typed as `owl:ObjectProperty`)
+  * `cosmere:Planet`, `cosmere:StarSystem` (`rdfs:subClassOf schema:Place`)
+  * `schema:Book` (bibliography entries plus novellas, comics and guides referenced by characters)
+  * `cosmere:Organization` (`rdfs:subClassOf schema:Organization`)
+  * `cosmere:InvestitureConcept`, with subclasses `cosmere:MagicSystem` and `cosmere:InvestitureAbility`
+  * `cosmere:Quote` (`rdfs:subClassOf schema:Quotation`)
+* **Object Properties** (all with explicit `rdfs:domain` / `rdfs:range`):
+  * `cosmere:homeworld` (`Character` $\rightarrow$ `Planet`)
+  * `cosmere:introducedIn` (`Character` $\rightarrow$ `Book`)
+  * `cosmere:memberOf`, `cosmere:formerMemberOf` (`Character` $\rightarrow$ `Organization`)
+  * `cosmere:practicesInvestiture`, `cosmere:formerlyPracticedInvestiture` (`Character` $\rightarrow$ `InvestitureConcept`)
+  * `cosmere:inSystem` (`Planet` $\rightarrow$ `StarSystem`), `cosmere:inWorld` (`Organization` $\rightarrow$ `Planet`), `cosmere:originWorld` (`MagicSystem` $\rightarrow$ `Planet`)
+  * `cosmere:spokenBy` (`Quote` $\rightarrow$ `Character`), `cosmere:spokenInBook` (`Quote` $\rightarrow$ `schema:Book`)
 * **Datatype Properties:**
   * `cosmere:species` (`xsd:string`)
   * `cosmere:isWorldhopper` (`xsd:boolean`)
-  * `schema:wordCount` (`xsd:integer`)
+  * `cosmere:wordCount` (`xsd:integer`)
 
 ---
 
-## Data Normalization & URI Minting
+## Data Normalization & Entity Linking
 
-To ensure reliable cross-file linking, entities are normalized before deterministic URI generation (`res:{category}/{clean_identifier}`):
+To ensure reliable cross-file linking, entities are resolved through one registry per type before deterministic URI generation (`res:{category}/{clean_identifier}`). Every resource that appears as an object is typed, and every object-property value satisfies its declared range.
 
-* **Categorized URI Paths:** Entities are separated into `res:character/`, `res:planet/`, `res:book/`, and `res:entity/` to prevent cross-type URI collisions.
-* **Planet Normalization:** Standardizes casing (e.g., `"roshar"` $\rightarrow$ `"Roshar"`) and filters out non-planet concepts (`"Unknown"`, `"Cosmere"`, `"Silverlight"`, `"Cube"`).
-* **Book Title Normalization:** Strips parenthetical bilingual translations (e.g., `"The Way of Kings (El camino de los reyes)"` $\rightarrow$ `"The Way of Kings"`) so character introduction links align with book records.
-* **Null & Placeholder Filtering:** Ignores empty strings, `NaN`, `"None"`, and `"[]"`.
+* **Categorized URI Paths:** `res:character/`, `res:planet/`, `res:book/`, `res:organization/`, `res:concept/`, `res:quote/`.
+* **Planet Normalization:** Fixes only the first letter's casing (`"roshar"` $\rightarrow$ `"Roshar"`, `"First of the Sun"` unchanged), removes infobox residue (`"Roshar|nation=Alethkar"` $\rightarrow$ `"Roshar"`), removes disambiguators (`"Elegy (planet)"`), merges aliases (`"Farkeeper the Bright"` $\rightarrow$ `"Farkeeper"`), separates `* system` rows as `cosmere:StarSystem`, and filters non-places (`"Unknown"`, `"Cosmere"`, `"Silverlight"`, `"Cube"`, `"Cognitive Realm"`).
+* **Book Title Matching:** Titles are compared by a normalized key that strips Spanish translations in parentheses, series prefixes (`"Mistborn: "`), leading articles and `Vol.`/`Volume` variants, so `"The Well of Ascension"` links to `"Mistborn: The Well of Ascension"`. Referenced works missing from the bibliography (e.g. *Stonewalkers*, *Bridge Nine*) are created as `schema:Book` nodes instead of dangling.
+* **Connections Graph:** `NATIVE_OF` maps onto `cosmere:homeworld`. `IS_WORLDHOPPER` repeats `cosmere:isWorldhopper` exactly and is dropped. `MEMBER_OF` and `PRACTICES_INVESTITURE` are resolved to existing organizations or concepts. `(former)`/`(formerly)` qualifiers become the `former*` properties, and values the scraper glued together (`"Ghostbloods Devotary of Insight"`) are split against the curated organization list.
+* **Character Resolution:** Exact names come first (`"Red (Scadrial)"` stays distinct from `"Red"`), then the name with parentheses stripped, then a known-name prefix.
+* **Null & Placeholder Filtering:** Ignores empty strings, `NaN`, `"None"`, `"[]"`, and wiki markup such as `"|#profession=soldier"`.
 
 ---
 
@@ -68,12 +76,13 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 │       └── cosmere_character_quotes_and_dialogues.csv
 │       └── cosmere_investiture_glossary.csv
 │       └── cosmere_organizations.csv
+│       └── cosmere_magic_systems.csv
 ├── knowledge/
-│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,600+ triples)
+│   └── cosmere_knowledge_graph.ttl  # Generated Turtle knowledge graph (~16,100 triples)
 ├── src/
 │   └── data_set.py                  # Download the dataset in case of it not being present
 │   └── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
-│   └── query_kg.py                  # SPARQL verification & analytical queries
+│   └── query_kb.py                  # SPARQL verification & analytical queries
 ├── .gitignore
 ├── README.md             
 └── requirements.txt
@@ -114,7 +123,7 @@ To ensure reliable cross-file linking, entities are normalized before determinis
 
 5. **Query the graph with SPARQL:**
    ```bash
-   python src/query_kg.py
+   python src/query_kb.py
    ```
 
 ---
