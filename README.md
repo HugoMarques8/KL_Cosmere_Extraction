@@ -92,6 +92,10 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 │   └── lift_to_rdf.py               # Main ETL/lifting script generating the RDF/OWL graph
 │   └── query_kb.py                  # SPARQL verification & analytical queries
 │   └── validate_kg.py               # Integrity checks: dangling links, domain/range violations, class counts
+│   └── build_qa.py                  # Builds the QA evaluation set from SPARQL templates
+├── eval/                            # QA evaluation set (see eval/README.md)
+├── reports/                         # Validation reports (JSON)
+├── decisions.md                     # Design decisions, findings and limitations for the report
 ├── .gitignore
 ├── README.md             
 └── requirements.txt
@@ -140,6 +144,12 @@ To ensure reliable cross-file linking, entities are resolved through one registr
    ```bash
    python src/query_kb.py
    ```
+
+7. **Build the QA evaluation set:**
+   ```bash
+   python src/build_qa.py
+   ```
+   Writes `eval/qa.jsonl`: 100 questions generated from the graph (1-hop, 2-hop, list) with gold answers and evidence triples, plus 20 hand-written questions that only the text can answer (`eval/qa_text.jsonl`).
 
 ---
 

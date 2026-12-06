@@ -3886,7 +3886,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
 <http://example.org/cosmere/resource/character/December> a cosmere:Character ;
     cosmere:characterTitle "Lady" ;
     cosmere:ethnicityNationality "Mountaincrest" ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Miral> ;
     cosmere:introducedIn <http://example.org/cosmere/resource/book/The_Fires_of_December> ;
     cosmere:isWorldhopper false ;
@@ -5590,6 +5589,16 @@ cosmere:wordCount a owl:DatatypeProperty ;
     schema1:url <https://coppermind.net/wiki/Fasi> ;
     foaf:name "Fasi" .
 
+<http://example.org/cosmere/resource/character/Father_Bin> a cosmere:Character ;
+    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
+    cosmere:introducedIn <http://example.org/cosmere/resource/book/Shadows_of_Self> ;
+    cosmere:isWorldhopper false ;
+    cosmere:species "Human" ;
+    dcterms:description "Father Bin is a Survivorist priest from Elendel on Scadrial. After Waxillium Ladrian and Steris Harms agreed to marry, Wax sent a formal request to Father Bin asking him to perform the ceremony. Later that year, prior to the mistdawn sermon, the rogue kandra Paalm disguised herself as a Pathian priest named Larskpur. She nailed the still living Father Bin through his eyes to the wall in the chapel and then covered him over with a draping. After people arrived for the service, Paalm started ranting, telling the Survivorists that Kelsier was a false god who had cared only about himself, before revealing Father Bin's corpse. By doing so, Paalm exacerbated tensions between Survivorists and Pathians, pushing Elendel further toward rioting. Waxillium later discovered both Larskpur's bones and a bloody mallet, which he presumed had been used to kill Father Bin, in the back of Chapaou's coach."@en ;
+    schema1:jobTitle "Priest" ;
+    schema1:url <https://coppermind.net/wiki/Father_Bin> ;
+    foaf:name "Father Bin" .
+
 <http://example.org/cosmere/resource/character/Febin> a cosmere:Character ;
     cosmere:ethnicityNationality "Alethkar" ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
@@ -6161,7 +6170,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
 
 <http://example.org/cosmere/resource/character/Galladon> a cosmere:Character ;
     cosmere:ethnicityNationality "Duladel" ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Sel> ;
     cosmere:introducedIn <http://example.org/cosmere/resource/book/Elantris> ;
     cosmere:isWorldhopper true ;
@@ -8000,7 +8008,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     foaf:name "Ialai Sadeas" .
 
 <http://example.org/cosmere/resource/character/Ico> a cosmere:Character ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
     cosmere:introducedIn <http://example.org/cosmere/resource/book/Oathbringer> ;
     cosmere:isWorldhopper false ;
@@ -14293,7 +14300,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
     foaf:name "Sakisa" .
 
 <http://example.org/cosmere/resource/character/Salay> a cosmere:Character ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Lumar> ;
     cosmere:introducedIn <http://example.org/cosmere/resource/book/Tress_of_the_Emerald_Sea> ;
     cosmere:isWorldhopper false ;
@@ -15842,7 +15848,6 @@ cosmere:wordCount a owl:DatatypeProperty ;
 
 <http://example.org/cosmere/resource/character/Tanalan> a cosmere:Character ;
     cosmere:ethnicityNationality "Alethkar" ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Roshar> ;
     cosmere:introducedIn <http://example.org/cosmere/resource/book/Oathbringer> ;
     cosmere:isWorldhopper false ;
@@ -20711,7 +20716,6 @@ The original world of the men of gold and red is unknown, however some of their 
     foaf:name "Chanrm" .
 
 <http://example.org/cosmere/resource/character/Charlie> a cosmere:Character ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:hasRelative <http://example.org/cosmere/resource/character/Dirk> ;
     cosmere:homeworld <http://example.org/cosmere/resource/planet/Lumar> ;
     cosmere:introducedIn <http://example.org/cosmere/resource/book/Tress_of_the_Emerald_Sea> ;
@@ -23988,7 +23992,6 @@ Dhatri is a planet in the cosmere that is the origin of the aethers. Kelsier men
     cosmere:characterTitle "Gavilar the Majestic",
         "King of Alethkar" ;
     cosmere:ethnicityNationality "Alethkar" ;
-    cosmere:hasParent <http://example.org/cosmere/resource/character/Father_Bin> ;
     cosmere:hasRelative <http://example.org/cosmere/resource/character/Adolin_Kholin>,
         <http://example.org/cosmere/resource/character/Renarin_Kholin> ;
     cosmere:hasSibling <http://example.org/cosmere/resource/character/Dalinar_Kholin> ;
@@ -24167,16 +24170,6 @@ Dhatri is a planet in the cosmere that is the origin of the aethers. Kelsier men
 
 <http://example.org/cosmere/resource/book/The_Hope_of_Elantris> a schema1:Book ;
     dcterms:title "The Hope of Elantris" .
-
-<http://example.org/cosmere/resource/character/Father_Bin> a cosmere:Character ;
-    cosmere:homeworld <http://example.org/cosmere/resource/planet/Scadrial> ;
-    cosmere:introducedIn <http://example.org/cosmere/resource/book/Shadows_of_Self> ;
-    cosmere:isWorldhopper false ;
-    cosmere:species "Human" ;
-    dcterms:description "Father Bin is a Survivorist priest from Elendel on Scadrial. After Waxillium Ladrian and Steris Harms agreed to marry, Wax sent a formal request to Father Bin asking him to perform the ceremony. Later that year, prior to the mistdawn sermon, the rogue kandra Paalm disguised herself as a Pathian priest named Larskpur. She nailed the still living Father Bin through his eyes to the wall in the chapel and then covered him over with a draping. After people arrived for the service, Paalm started ranting, telling the Survivorists that Kelsier was a false god who had cared only about himself, before revealing Father Bin's corpse. By doing so, Paalm exacerbated tensions between Survivorists and Pathians, pushing Elendel further toward rioting. Waxillium later discovered both Larskpur's bones and a bloody mallet, which he presumed had been used to kill Father Bin, in the back of Chapaou's coach."@en ;
-    schema1:jobTitle "Priest" ;
-    schema1:url <https://coppermind.net/wiki/Father_Bin> ;
-    foaf:name "Father Bin" .
 
 <http://example.org/cosmere/resource/character/Jasnah_Kholin> a cosmere:Character ;
     cosmere:characterTitle "Princess of Alethkar (former)",

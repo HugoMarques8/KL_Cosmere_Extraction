@@ -121,6 +121,14 @@ def resolve_book(title):
 
 known_characters = set()
 
+# Kinship words used as placeholders in relative lists ("Parents: Father").
+# Without this, 'Father' was extended to the only name starting with it,
+# 'Father Bin' (a Survivorist priest), and became Gavilar Kholin's parent.
+KINSHIP_WORDS = {"father", "mother", "parent", "sister", "brother", "sibling",
+                 "son", "daughter", "child", "wife", "husband", "spouse",
+                 "uncle", "aunt", "cousin", "nephew", "niece",
+                 "grandfather", "grandmother", "grandparent", "grandson", "granddaughter"}
+
 def resolve_character_uri(raw_name):
     if not is_valid(raw_name):
         return None
@@ -128,6 +136,8 @@ def resolve_character_uri(raw_name):
     if exact in known_characters:                 # 'Red (Scadrial)' is not 'Red'
         return mint_uri("character", exact)
     cleaned = strip_parentheses(raw_name) or exact
+    if cleaned.lower() in KINSHIP_WORDS:
+        return None
     if cleaned in known_characters:
         return mint_uri("character", cleaned)
     # 'Kaladin Stormblessed said' -> longest known name that prefixes it

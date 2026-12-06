@@ -17,6 +17,12 @@ Last updated: 2026-12-05.
 | 2026-12-05 | Scope is **reassessed day by day** instead of being fixed up front. | Time is limited (report due 2026-12-12). | — |
 | 2026-12-05 | Lifting stays **hand-written Python (pandas + rdflib)** instead of RML / morph-kgc; `morph-kgc` removed from requirements. | See §5. | Approach, Discussion |
 
+### Runtime environment (2026-12-06)
+- Ollama 0.24.0 (already installed as a system service); model **`llama3.1:8b`** (Q4 quantized, 4.9 GB); `llama3:8b` also available.
+- Hardware: NVIDIA RTX 5060 Laptop (8 GB VRAM), 31 GB RAM. Model runs 93% GPU / 7% CPU, ~36 tokens/s; first call ~70 s (model load).
+- Default context window is 4,096 tokens; KG-RAG prompts may need `num_ctx` ≈ 8,192 (more CPU offload, slower).
+- **Observation:** without any context, llama3.1:8b correctly described Kaladin (Windrunner, *The Way of Kings*). The model clearly knows popular Cosmere characters from training, so B0 will not be trivially weak. This motivates splitting questions by entity popularity and measuring hallucination, not only accuracy.
+
 ---
 
 ## 2. Dataset facts
@@ -51,6 +57,9 @@ Last updated: 2026-12-05.
 - Worldhoppers: 66
 
 ---
+
+### Biography coverage vs popularity (2026-12-06)
+- Share of characters with a biography, by graph degree: top 10%: 45%, 10–50%: 46%, bottom 50%: 34%. Coverage is fairly even, **but several central characters have no biography: Kaladin, Vin, Sazed, Kelsier, Shallan Davar.** A text-only retriever cannot answer anything about them, while the LLM probably knows them from training. Expect B1 to fail on exactly the characters where B0 does well.
 
 ## 3. Data-quality problems found in the source
 
@@ -126,6 +135,13 @@ Draft sentence:
 
 ---
 
+## 6b. Linking bug found while building the QA set (2026-12-06)
+
+- When generating grandparent questions, "Who are the grandparents of Elhokar Kholin?" gave **Father Bin**, a Survivorist priest from Scadrial. Cause: Gavilar's relatives field says `Parents: Father`, and the unique-extension rule (`Dalinar` → `Dalinar Kholin`) extended `Father` to the only name starting with it.
+- Audit of all 47 distinct unique-extension links: **46 correct, 1 wrong** (`Father` → `Father Bin`, affecting Gavilar Kholin and Tanalan).
+- Fix: bare kinship words (father, mother, sister, …) never resolve to a character (`KINSHIP_WORDS` in `lift_to_rdf.py`). 7 wrong triples removed (22,586 → 22,579). Validation still clean.
+- **For the paper:** structural validation (types, domains, ranges) **cannot** detect this kind of error, because Father Bin is a valid Character. It was only found by reading generated questions. This shows that the integrity checks are necessary but not sufficient, and that the QA set also works as a semantic check on the graph.
+
 ## 7. Integrity results (quantitative evaluation of the lifting step)
 
 Measured with `src/validate_kg.py` on each version of the graph:
@@ -134,13 +150,43 @@ Measured with `src/validate_kg.py` on each version of the graph:
 |---|---|---|---|---|---|
 | Original pipeline | `c006d4a` | 17,374 | 2,367 | **1,969** | **329** |
 | Linking fixes | `127869b` | 16,143 | 2,652 | 0 | 0 |
-| + text fields, family, book metadata | *(uncommitted, 2026-12-05)* | 22,586 | 2,652 | 0 | 0 |
+| + text fields, family, book metadata | `f244acf` | 22,586 | 2,652 | 0 | 0 |
+| + kinship-word fix (Father Bin) | *(uncommitted, 2026-12-06)* | 22,579 | 2,652 | 0 | 0 |
 
 - The original's 1,969 dangling references: 1,637 untyped `entity/` nodes (organizations and magic terms), 328 book links, 4 planet links.
 - The triple count fell in the second version because `NATIVE_OF` and `IS_WORLDHOPPER` duplicates merged with existing facts, even though new data (magic systems) was added.
 - **Planned ablation:** run the QA pipeline on the original graph vs the fixed graph to measure whether cleaning improves QA quality.
 
 ---
+
+## 7b. Evaluation set design (Phase 1, 2026-12-06)
+
+Built by `src/build_qa.py` (deterministic, seed 42) → `eval/qa.jsonl`, documented in `eval/README.md`.
+
+**Composition:** 120 questions = 100 generated from the KG + 20 hand-written text-only. 70 one-hop, 50 two-hop; 63 single-answer, 57 set-answer. Split: 25 dev / 95 test (stratified by template). Popularity: 50 head, 36 torso, 13 tail, 21 n/a.
+
+| Decision | Rationale |
+|---|---|
+| Questions instantiated from **SPARQL templates**, with gold answers computed from the graph | Gold answers are exact, reproducible and come with evidence. Manual annotation of 100 questions was not feasible in the time available. |
+| **Gold evidence triples** stored per question (avg 2.4) | Lets us score retrieval separately from answering (retrieval recall) and check faithfulness. |
+| **13 templates**: 6 one-hop, 7 two-hop (incl. 2 intersection/list types) | Tests whether graph structure helps more as reasoning needs more hops, which is the central claim of KG-RAG. |
+| **Homeworld and org-world questions stratified by answer** (≤ 1–2 per world) | 54% of characters are from Roshar; without stratification "always answer Roshar" would score high. Majority-class baseline on homeworld questions is 1/10. |
+| **Popularity tag** from graph degree; head/non-head balanced per template | Llama knows famous characters from training (see §2). Splitting results by popularity separates "answered from memory" from "answered thanks to retrieval". **Limitation:** graph degree is only a rough proxy for real-world fame (e.g. Kaladin is head, but so are minor family-tree characters). B0 accuracy per entity could later serve as an empirical familiarity measure. |
+| **Names excluded from questions**: disambiguated (`Red (Scadrial)`), ambiguous prefixes (`Ati` / `Ati (seon)`), placeholders (`Vin's sister`, `Fourth Torish scholar`; 82 such "characters" exist) | A question must identify one entity; placeholders are not real names a model could produce. |
+| **List answers capped at 5**; sibling questions read `hasSibling` in both directions | Keeps set-F1 meaningful. Sibling links are stored in one direction only (§4), so a one-way query would give incomplete gold answers. |
+| Answer **aliases** accepted (KG aliases, series prefix removed, disambiguation stripped: `Trell (Taldain)` → `Trell`) | Avoid marking correct answers wrong because of surface form. |
+| Questions whose answer string appears in the question are dropped | Prevents trivial answers. |
+| **20 text-only questions** written by hand from biographies; facts absent from the KG (spouses, bonded spren, killers, occupations, places) | Counter the bias of KG-generated questions toward the KG system; gives B1 questions it is designed for. Each has the verbatim evidence sentence (checked automatically) and a `kg_leak` check (no direct KG edge between topic and answer: 0 leaks). |
+| 20% **dev split** | Prompts and k (retrieval size) are tuned on dev only; results are reported on test, so there is no tuning on the test set. |
+| Spanish `qa_instruction_dataset.csv` (5 items) not used | Too small, different language, and not aligned with the KG. |
+
+**Known weaknesses of the set:**
+- Gold answers inherit errors from the source data (e.g. data noise in investiture lists).
+- Only 3 grandparent questions exist after the Father Bin fix.
+- The quote questions (5) all involve famous characters.
+- Text questions were written by one person without a second annotator.
+
+**Recommended:** the author should manually review a sample of the gold answers (e.g. the dev split) and record the error rate.
 
 ## 8. Known limitations (to report honestly)
 
