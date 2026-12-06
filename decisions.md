@@ -151,7 +151,7 @@ Measured with `src/validate_kg.py` on each version of the graph:
 | Original pipeline | `c006d4a` | 17,374 | 2,367 | **1,969** | **329** |
 | Linking fixes | `127869b` | 16,143 | 2,652 | 0 | 0 |
 | + text fields, family, book metadata | `f244acf` | 22,586 | 2,652 | 0 | 0 |
-| + kinship-word fix (Father Bin) | *(uncommitted, 2026-12-06)* | 22,579 | 2,652 | 0 | 0 |
+| + kinship-word fix (Father Bin) | `dd09462` | 22,579 | 2,652 | 0 | 0 |
 
 - The original's 1,969 dangling references: 1,637 untyped `entity/` nodes (organizations and magic terms), 328 book links, 4 planet links.
 - The triple count fell in the second version because `NATIVE_OF` and `IS_WORLDHOPPER` duplicates merged with existing facts, even though new data (magic systems) was added.
@@ -186,7 +186,60 @@ Built by `src/build_qa.py` (deterministic, seed 42) → `eval/qa.jsonl`, documen
 - The quote questions (5) all involve famous characters.
 - Text questions were written by one person without a second annotator.
 
-**Recommended:** the author should manually review a sample of the gold answers (e.g. the dev split) and record the error rate.
+**Manual review of gold answers (2026-12-06):** the author read all 25 dev questions (21 KG-generated + 4 text-only) and judged every question and gold answer correct: **0 / 25 errors found**.
+- Report it as: *"A manual check of the 25 dev questions by the author found no incorrect gold answers."*
+- Caveats to state:
+  - single annotator (the author);
+  - the check judged correctness against the author's knowledge of the books and the source data;
+  - 25 questions is a small sample, so it bounds the error rate only loosely. With 0 errors in 25, the 95% upper bound on the true error rate is about 12% (rule of three: 3/25).
+  - The test split was not reviewed.
+
+## 7c. Phase 2: scoring and baseline B0 (2026-12-06)
+
+### Scoring (`src/evaluate.py`, tested by `tests/test_evaluate.py`)
+
+| Decision | Rationale |
+|---|---|
+| **One scorer for every system**, reading raw answers from a results file | Systems are compared under identical rules; changing the scorer never requires re-asking the model. |
+| **Single-answer questions: only the first predicted item counts** (exact match 0/1) | Listing several guesses is not rewarded. |
+| **Set questions: set F1** with one-to-one matching | Partial credit for partial lists; duplicates are not double-counted. |
+| **Normalization** on both sides: lowercase, accents, brackets, series prefix, leading article, punctuation | Avoids marking correct answers wrong because of surface form. |
+| **Strict and lenient** matching, always both reported. Lenient adds: answer containing the gold name as whole words; first name of a multi-word person name (≥ 4 letters). **Family names never accepted.** | Strict is the headline; lenient shows how much depends on answer formatting. "Kholin" would match half a family, so it is excluded. |
+| **Abstention** ("unknown", "I'm not familiar with…") scores 0 but is reported separately from **wrong** answers | "Wrong" = answered with no correct item = the hallucination measure for B0. An abstention is not a hallucination. |
+| Results broken down by **source, hops, answer type, popularity, template** | These are the dimensions the hypotheses are about. |
+| Default reporting split = **test**; dev only for tuning | No tuning on reported data. |
+
+### B0: LLM without retrieval (`src/run_b0.py`)
+- Model `llama3.1:8b` via Ollama; temperature 0, seed 42, num_ctx 8192, num_predict 128, shared by all systems through `src/llm.py`.
+- The answer-format instructions are shared by all systems; only the context differs between B0, B1 and S1.
+- **Prompt tuning on dev only:**
+  - `b0-v1` ("if there are several answers, separate them with ;"): the model listed 2+ guesses for almost everything; dev score 0.12.
+  - `b0-v2` (one answer unless the question asks for several; never mix with "unknown"): dev score 0.16.
+  - **Frozen at v2.** Further tuning to make the model abstain would be over-fitting the baseline to 25 questions.
+- Raw outputs of both prompt versions are kept in `results/` (prompt-tuning record).
+
+### B0 results, test split (95 questions)
+| Group | n | Score (strict = lenient) | Abstain | Wrong |
+|---|---|---|---|---|
+| **Overall** | 95 | **0.070** | 0.05 | **0.86** |
+| KG questions | 79 | 0.072 | 0.06 | 0.85 |
+| Text-only questions | 16 | 0.062 | 0.00 | 0.94 |
+| 1-hop / 2-hop | 55 / 40 | 0.036 / 0.117 | | |
+| head / torso / tail popularity | 38 / 28 / 12 | **0.149 / 0.036 / 0.000** | | |
+
+Dev split (25): 0.160. Summary JSONs: `reports/eval_b0-v2_llama3.1-8b_{dev,test}.json`.
+
+**Findings:**
+1. **The model's own knowledge is very limited for this dataset (0.07).** It is correct on famous facts (Adolin married Shallan; Wax's quote is from Scadrial) and fails on everything else.
+2. **It hallucinates instead of abstaining:** 86% of test answers are wrong, while it abstains only 5% of the time, even though the prompt explicitly allows "unknown". This is the strongest motivation for grounding.
+3. **Popularity effect as predicted:** head 0.149 → tail 0.000, so B0's few correct answers come from memory of famous entities.
+4. **Default guessing is visible:** "Nalthis" for 7 / 8 homeworld questions, "Surgebinding; Feruchemy" for 9 different characters. Answer stratification (§7b) is what makes this score ~0 instead of looking like knowledge.
+5. 2-hop scores higher than 1-hop (0.117 vs 0.036): an artefact, not reasoning. `member_org_world` answers are mostly Roshar/Nalthis, which the model guesses by default, and some 1-hop types (homeworld, introduced_in) are pure long-tail lookups. Do not interpret it as "B0 reasons better over 2 hops".
+
+**Caveats:**
+- **Not fully deterministic:** re-asking 6 questions with identical settings gave 5 / 6 identical answers (GPU floating-point non-determinism in llama.cpp). The saved raw outputs are the authoritative record. **To do (uncertainty analysis):** run each system 3× and report mean ± spread.
+- **Investiture granularity:** gold answers use the dataset's practitioner types ("Windrunner"); a magic-system answer ("Surgebinding") is related but scored as wrong. It made no difference for B0 (it answered "Surgebinding; Feruchemy" regardless), but mention it as a limitation of the gold answers.
+- Abstention detection was broadened after inspecting outputs (`ABSTAIN_PATTERNS`, e.g. "I'm not familiar with…"). This changes only how answers are classified, never the answers themselves, and is applied identically to every system.
 
 ## 8. Known limitations (to report honestly)
 

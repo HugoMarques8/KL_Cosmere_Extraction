@@ -93,6 +93,12 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 │   └── query_kb.py                  # SPARQL verification & analytical queries
 │   └── validate_kg.py               # Integrity checks: dangling links, domain/range violations, class counts
 │   └── build_qa.py                  # Builds the QA evaluation set from SPARQL templates
+│   └── llm.py                       # Ollama client shared by all QA systems (fixed decoding settings)
+│   └── run_b0.py                    # Baseline B0: LLM answers without any retrieved context
+│   └── evaluate.py                  # Scores any results file (exact match / set F1, by group)
+├── tests/
+│   └── test_evaluate.py             # Checks the scoring rules on hand-made cases
+├── results/                         # Raw model answers (+ per-question scores)
 ├── eval/                            # QA evaluation set (see eval/README.md)
 ├── reports/                         # Validation reports (JSON)
 ├── decisions.md                     # Design decisions, findings and limitations for the report
@@ -150,6 +156,19 @@ To ensure reliable cross-file linking, entities are resolved through one registr
    python src/build_qa.py
    ```
    Writes `eval/qa.jsonl`: 100 questions generated from the graph (1-hop, 2-hop, list) with gold answers and evidence triples, plus 20 hand-written questions that only the text can answer (`eval/qa_text.jsonl`).
+
+8. **Run the baseline B0 (requires [Ollama](https://ollama.com) with `llama3.1:8b`):**
+   ```bash
+   ollama pull llama3.1:8b
+   python src/run_b0.py --split all          # resumable; writes results/b0-v2_llama3.1-8b.jsonl
+   ```
+
+9. **Score a system:**
+   ```bash
+   python src/evaluate.py results/b0-v2_llama3.1-8b.jsonl --split test --show-errors 10
+   python tests/test_evaluate.py             # sanity check of the scoring rules
+   ```
+   Prints strict and lenient scores overall and by source, hops, answer type, popularity and template; writes `reports/eval_<name>_<split>.json`.
 
 ---
 

@@ -1,0 +1,380 @@
+{
+  "results_file": "results/b0-v2_llama3.1-8b.jsonl",
+  "split": "dev",
+  "questions": 25,
+  "missing": 0,
+  "strict": {
+    "overall": {
+      "n": 25,
+      "score": 0.16,
+      "hit_rate": 0.16,
+      "abstain_rate": 0.0,
+      "wrong_rate": 0.84
+    },
+    "source": {
+      "kg": {
+        "n": 21,
+        "score": 0.095,
+        "hit_rate": 0.095,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.905
+      },
+      "text": {
+        "n": 4,
+        "score": 0.5,
+        "hit_rate": 0.5,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.5
+      }
+    },
+    "hops": {
+      "1": {
+        "n": 15,
+        "score": 0.2,
+        "hit_rate": 0.2,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.8
+      },
+      "2": {
+        "n": 10,
+        "score": 0.1,
+        "hit_rate": 0.1,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.9
+      }
+    },
+    "answer_type": {
+      "set": {
+        "n": 13,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "single": {
+        "n": 12,
+        "score": 0.333,
+        "hit_rate": 0.333,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.667
+      }
+    },
+    "popularity": {
+      "head": {
+        "n": 12,
+        "score": 0.25,
+        "hit_rate": 0.25,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.75
+      },
+      "n/a": {
+        "n": 4,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "tail": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "torso": {
+        "n": 8,
+        "score": 0.125,
+        "hit_rate": 0.125,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.875
+      }
+    },
+    "template": {
+      "biography_fact": {
+        "n": 4,
+        "score": 0.5,
+        "hit_rate": 0.5,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.5
+      },
+      "grandparent": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "homeworld": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "introduced_in": {
+        "n": 2,
+        "score": 0.5,
+        "hit_rate": 0.5,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.5
+      },
+      "member_of": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "member_org_world": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "org_members_from_world": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "org_members_practice": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "org_world": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "parent_introduced_in": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "parents": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "practices": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "quote_speaker_homeworld": {
+        "n": 1,
+        "score": 1.0,
+        "hit_rate": 1.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.0
+      },
+      "sibling_practice": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      }
+    }
+  },
+  "lenient": {
+    "overall": {
+      "n": 25,
+      "score": 0.16,
+      "hit_rate": 0.16,
+      "abstain_rate": 0.0,
+      "wrong_rate": 0.84
+    },
+    "source": {
+      "kg": {
+        "n": 21,
+        "score": 0.095,
+        "hit_rate": 0.095,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.905
+      },
+      "text": {
+        "n": 4,
+        "score": 0.5,
+        "hit_rate": 0.5,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.5
+      }
+    },
+    "hops": {
+      "1": {
+        "n": 15,
+        "score": 0.2,
+        "hit_rate": 0.2,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.8
+      },
+      "2": {
+        "n": 10,
+        "score": 0.1,
+        "hit_rate": 0.1,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.9
+      }
+    },
+    "answer_type": {
+      "set": {
+        "n": 13,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "single": {
+        "n": 12,
+        "score": 0.333,
+        "hit_rate": 0.333,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.667
+      }
+    },
+    "popularity": {
+      "head": {
+        "n": 12,
+        "score": 0.25,
+        "hit_rate": 0.25,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.75
+      },
+      "n/a": {
+        "n": 4,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "tail": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "torso": {
+        "n": 8,
+        "score": 0.125,
+        "hit_rate": 0.125,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.875
+      }
+    },
+    "template": {
+      "biography_fact": {
+        "n": 4,
+        "score": 0.5,
+        "hit_rate": 0.5,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.5
+      },
+      "grandparent": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "homeworld": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "introduced_in": {
+        "n": 2,
+        "score": 0.5,
+        "hit_rate": 0.5,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.5
+      },
+      "member_of": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "member_org_world": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "org_members_from_world": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "org_members_practice": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "org_world": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "parent_introduced_in": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "parents": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "practices": {
+        "n": 2,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      },
+      "quote_speaker_homeworld": {
+        "n": 1,
+        "score": 1.0,
+        "hit_rate": 1.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 0.0
+      },
+      "sibling_practice": {
+        "n": 1,
+        "score": 0.0,
+        "hit_rate": 0.0,
+        "abstain_rate": 0.0,
+        "wrong_rate": 1.0
+      }
+    }
+  }
+}
