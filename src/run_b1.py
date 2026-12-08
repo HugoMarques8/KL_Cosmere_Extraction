@@ -3,8 +3,9 @@
 
 Baseline B1 (text-RAG): BM25 retrieves the k best entity descriptions for the
 question, and the LLM answers from them. The graph's links are NOT given.
-Results go to results/<prompt version>-k<k>_<model>.jsonl, e.g.
-results/b1-v1-k5_llama3.1-8b.jsonl, and are scored by src/evaluate.py.
+Results go to one folder per run, results/<run>/<run>.jsonl, where
+<run> = <prompt version>-k<k>_<model> (e.g. results/b1-v1-k10_llama3.1-8b/b1-v1-k10_llama3.1-8b.jsonl),
+and are scored by src/evaluate.py.
 """
 import argparse
 import json
@@ -89,9 +90,9 @@ def answer_b1(question: dict, index, k: int, model: str) -> dict:
 
 # main()
 # Input:  command-line arguments --k, --split, --model, --limit.
-# Output: none. Appends one JSON line per answered question to the results file
-#         and prints progress.
-# Notes:  one results file per (prompt version, k, model), so runs with
+# Output: none. Appends one JSON line per answered question to
+#         results/<run>/<run>.jsonl and prints progress.
+# Notes:  one folder and file per (prompt version, k, model), so runs with
 #         different k never mix. Each answer is flushed immediately.
 def main():
     ap = argparse.ArgumentParser()
@@ -101,8 +102,9 @@ def main():
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
 
-    RESULTS_DIR.mkdir(exist_ok=True)
-    out_path = RESULTS_DIR / f"{PROMPT_VERSION}-k{args.k}_{args.model.replace(':', '-')}.jsonl"
+    run = f"{PROMPT_VERSION}-k{args.k}_{args.model.replace(':', '-')}"
+    out_path = RESULTS_DIR / run / f"{run}.jsonl"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     done = load_done(out_path, args.model)
     todo = [q for q in load_questions(args.split) if q["id"] not in done]
     if args.limit:

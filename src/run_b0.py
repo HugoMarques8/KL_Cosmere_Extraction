@@ -2,8 +2,9 @@
     python src/run_b0.py [--split dev|test|all] [--model llama3.1:8b] [--limit N]
 
 Baseline B0: the LLM answers from its own knowledge, with NO retrieved context.
-Raw answers are saved to results/<prompt version>_<model>.jsonl
-(e.g. results/b0-v2_llama3.1-8b.jsonl) and scored by src/evaluate.py.
+Raw answers are saved in one folder per run, results/<run>/<run>.jsonl, where
+<run> = <prompt version>_<model> (e.g. results/b0-v2_llama3.1-8b/b0-v2_llama3.1-8b.jsonl),
+and scored by src/evaluate.py.
 """
 import argparse
 import json
@@ -95,7 +96,8 @@ def answer_b0(question: dict, model: str) -> dict:
 # main()
 # Input:  command-line arguments --split, --model, --limit (see the top of the file).
 # Output: none. Appends one JSON line per answered question to
-#         results/<prompt version>_<model>.jsonl and prints progress.
+#         results/<run>/<run>.jsonl (run = <prompt version>_<model>) and prints
+#         progress.
 # Notes:  each answer is written (and flushed) as soon as it arrives, so an
 #         interrupted run loses at most one question. --limit is for quick tests.
 def main():
@@ -105,9 +107,11 @@ def main():
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
 
-    RESULTS_DIR.mkdir(exist_ok=True)
-    # one file per prompt version, so different prompts are never mixed
-    out_path = RESULTS_DIR / f"{PROMPT_VERSION}_{args.model.replace(':', '-')}.jsonl"
+    # one folder and file per run (prompt version + model), so different
+    # prompts are never mixed and each run's files stay together
+    run = f"{PROMPT_VERSION}_{args.model.replace(':', '-')}"
+    out_path = RESULTS_DIR / run / f"{run}.jsonl"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     done = load_done(out_path, args.model)
     todo = [q for q in load_questions(args.split) if q["id"] not in done]
     if args.limit:

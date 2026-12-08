@@ -2,7 +2,7 @@
     python src/compare.py [--split test|dev] [--mode strict|lenient]
 
 Prints one table comparing every scored system side by side, from the summary
-reports written by src/evaluate.py (reports/eval_<run>_<split>.json).
+reports written by src/evaluate.py (reports/<run>/eval_<run>_<split>.json).
 Run src/evaluate.py on each results file first.
 """
 import argparse
@@ -40,7 +40,7 @@ ROWS = [
 # Output: the summary dict saved by evaluate.py, or None if that report does
 #         not exist yet (the system is then shown as "-").
 def load_report(run: str, split: str):
-    path = REPORTS_DIR / f"eval_{run}_{split}.json"
+    path = REPORTS_DIR / run / f"eval_{run}_{split}.json"
     return json.loads(path.read_text()) if path.exists() else None
 
 

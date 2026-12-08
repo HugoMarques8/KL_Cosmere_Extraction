@@ -1,13 +1,13 @@
 """Usage:
-    python src/evaluate.py results/b0-v2_llama3.1-8b.jsonl [--split test|dev|all] [--show-errors N]
+    python src/evaluate.py results/b0-v2_llama3.1-8b/b0-v2_llama3.1-8b.jsonl [--split test|dev|all] [--show-errors N]
 
 Scores a results file (one JSON line per question with at least "id" and "raw")
 against eval/qa.jsonl. The same code scores every system, so B0, B1 and S1 are
 measured identically.
 
-Writes:
-    results/<name>.<split>.scored.jsonl per-question scores (for error analysis)
-    reports/eval_<name>_<split>.json    summary tables
+Writes (one folder per run, named after the results file):
+    results/<run>/<run>.<split>.scored.jsonl   per-question scores (for error analysis)
+    reports/<run>/eval_<run>_<split>.json      summary tables
 """
 import argparse
 import json
@@ -352,8 +352,9 @@ def print_summary(summary: dict) -> None:
 
 # main()
 # Input:  command-line arguments: the results file, --split, --show-errors N.
-# Output: none. Prints the summary, writes results/<name>.<split>.scored.jsonl and
-#         reports/eval_<name>_<split>.json, and optionally prints N wrong answers.
+# Output: none. Prints the summary, writes results/<run>/<run>.<split>.scored.jsonl
+#         (next to the results file) and reports/<run>/eval_<run>_<split>.json,
+#         and optionally prints N wrong answers.
 # Notes:  the default split is "test", because results are reported on test;
 #         dev is for tuning. "abstain" and "wrong" in the printed table use
 #         lenient matching.
@@ -369,8 +370,9 @@ def main():
     print_summary(summary)
 
     name = path.stem
-    REPORTS_DIR.mkdir(exist_ok=True)
-    (REPORTS_DIR / f"eval_{name}_{args.split}.json").write_text(json.dumps(summary, indent=2))
+    report_dir = REPORTS_DIR / name                 # one reports folder per run
+    report_dir.mkdir(parents=True, exist_ok=True)
+    (report_dir / f"eval_{name}_{args.split}.json").write_text(json.dumps(summary, indent=2))
     # the split is part of BOTH file names, so scoring dev never overwrites test
     (path.parent / f"{name}.{args.split}.scored.jsonl").write_text(
         "\n".join(json.dumps(r, ensure_ascii=False) for r in scored) + "\n")

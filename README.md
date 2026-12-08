@@ -102,9 +102,9 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 ├── tests/
 │   └── test_evaluate.py             # Checks the scoring and grounding metrics on hand-made cases
 │   └── test_retrieve_text.py        # Checks the tokenizer and BM25 ranking
-├── results/                         # Raw model answers (+ per-question scores)
+├── results/                         # One folder per run: raw model answers + per-question scores
 ├── eval/                            # QA evaluation set (see eval/README.md)
-├── reports/                         # Validation reports (JSON)
+├── reports/                         # One folder per run (QA summaries) + kg_validation/ (graph checks)
 ├── decisions.md                     # Design decisions, findings and limitations for the report
 ├── .gitignore
 ├── README.md             
@@ -164,24 +164,24 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 8. **Run the baseline B0 (requires [Ollama](https://ollama.com) with `llama3.1:8b`):**
    ```bash
    ollama pull llama3.1:8b
-   python src/run_b0.py --split all          # resumable; writes results/b0-v2_llama3.1-8b.jsonl
+   python src/run_b0.py --split all          # resumable; writes results/b0-v2_llama3.1-8b/b0-v2_llama3.1-8b.jsonl
    ```
 
 9. **Run the text-retrieval baseline B1 (BM25 over entity descriptions):**
    ```bash
    python src/retrieve_text.py "Who killed Dallet?" 5   # optional: inspect what BM25 retrieves
-   python src/run_b1.py --k 10 --split all             # writes results/b1-v1-k10_llama3.1-8b.jsonl
+   python src/run_b1.py --k 10 --split all             # writes results/b1-v1-k10_llama3.1-8b/b1-v1-k10_llama3.1-8b.jsonl
    ```
 
 10. **Score and compare systems:**
     ```bash
-    python src/evaluate.py results/b0-v2_llama3.1-8b.jsonl --split test --show-errors 10
-    python src/evaluate.py results/b1-v1-k10_llama3.1-8b.jsonl --split test
+    python src/evaluate.py results/b0-v2_llama3.1-8b/b0-v2_llama3.1-8b.jsonl --split test --show-errors 10
+    python src/evaluate.py results/b1-v1-k10_llama3.1-8b/b1-v1-k10_llama3.1-8b.jsonl --split test
     python src/compare.py --split test         # all systems side by side
     python tests/test_evaluate.py              # sanity checks of the scoring rules
     python tests/test_retrieve_text.py         # sanity checks of the BM25 retriever
     ```
-    `evaluate.py` prints strict and lenient scores overall and by source, hops, answer type, popularity and template (plus retrieval/grounding columns for systems that retrieve) and writes `reports/eval_<name>_<split>.json`.
+    `evaluate.py` prints strict and lenient scores overall and by source, hops, answer type, popularity and template (plus retrieval/grounding columns for systems that retrieve) and writes `reports/<run>/eval_<run>_<split>.json` plus per-question scores in `results/<run>/`.
 
 ---
 

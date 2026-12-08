@@ -227,7 +227,7 @@ Built by `src/build_qa.py` (deterministic, seed 42) → `eval/qa.jsonl`, documen
 | 1-hop / 2-hop | 55 / 40 | 0.036 / 0.117 | | |
 | head / torso / tail popularity | 38 / 28 / 12 | **0.149 / 0.036 / 0.000** | | |
 
-Dev split (25): 0.160. Summary JSONs: `reports/eval_b0-v2_llama3.1-8b_{dev,test}.json`.
+Dev split (25): 0.160. Summary JSONs: `reports/b0-v2_llama3.1-8b/eval_b0-v2_llama3.1-8b_{dev,test}.json`.
 
 **Findings:**
 1. **The model's own knowledge is very limited for this dataset (0.07).** It is correct on famous facts (Adolin married Shallan; Wax's quote is from Scadrial) and fails on everything else.
