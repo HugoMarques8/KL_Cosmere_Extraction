@@ -241,6 +241,72 @@ Dev split (25): 0.160. Summary JSONs: `reports/eval_b0-v2_llama3.1-8b_{dev,test}
 - **Investiture granularity:** gold answers use the dataset's practitioner types ("Windrunner"); a magic-system answer ("Surgebinding") is related but scored as wrong. It made no difference for B0 (it answered "Surgebinding; Feruchemy" regardless), but mention it as a limitation of the gold answers.
 - Abstention detection was broadened after inspecting outputs (`ABSTAIN_PATTERNS`, e.g. "I'm not familiar with…"). This changes only how answers are classified, never the answers themselves, and is applied identically to every system.
 
+## 7d. Phase 2: baseline B1, text retrieval (2026-12-08)
+
+### Design (`src/retrieve_text.py`, `src/run_b1.py`)
+| Decision | Rationale |
+|---|---|
+| **Corpus = every `dcterms:description` in the KG, one document per entity** (1,036 docs: 837 biographies, 52 book summaries, 54 magic systems, 33 glossary, 42 organizations, 10 abilities, 7 planets/systems, 11 quotes with their text) | Texts are short (median 41 words), so splitting them would only break sentences. ~77k tokens in total, far more than the 8k window, so retrieval is needed. |
+| Each document starts with **"Name (Type):"** | Many descriptions (magic systems, organizations) never repeat their own name; without it a question naming the entity could not find it. |
+| **B1 sees only text, no KG links** (memberOf, homeworld, hasParent, spokenBy…) | That is what makes it the "text without structure" baseline S1 must beat. |
+| **BM25** (k1 = 1.5, b = 0.75, standard defaults, not tuned), own ~40-line implementation, no new dependency | Questions hinge on rare proper names, where lexical BM25 is strong; it is the standard RAG baseline. Dense retrieval (embeddings) left as an optional extension. |
+| Light tokenizer: lowercase, accents removed, split on non-alphanumerics, short stopword list (domain words kept) | Same function for documents and queries; hyphenated names split so "Szeth" finds "Szeth-son-Neturo". |
+| **Query = the question text as-is** | Simple and repeatable; no LLM query rewriting. |
+| **Same LLM, decoding and answer format as B0**, plus "use ONLY the context; otherwise answer unknown" | B0 already measures memory; B1 and S1 will use the identical grounding instruction, so they differ only in *what* is retrieved. |
+| Saved per question: retrieved entity ids, BM25 scores, full context | Retrieval and grounding can be analysed afterwards without re-running. |
+
+### Tuning k on dev (25 questions), then frozen at **k = 10**
+| k | dev score (strict) | answer in context | reader errors | median prompt tokens |
+|---|---|---|---|---|
+| 3 | 0.240 | 0.28 | 0.04 | 396 |
+| 5 | 0.267 | 0.34 | 0.08 | 530 |
+| **10** | **0.360** | 0.39 | 0.08 | 840 |
+| 20 | 0.240 | **0.43** | **0.16** | 1,394 |
+
+**Finding:** at k = 20 the answer is in the context more often, but the score drops and reader errors double. Extra passages bury the answer in noise for an 8B model ("more context is not always better"). Good material for the discussion section.
+
+### New metrics in `src/evaluate.py` (systems that retrieve)
+- **retrieval hit:** a relevant entity was retrieved (topic, or a non-answer node on the gold evidence path);
+- **answer in context:** fraction of gold answers present in the context;
+- **unsupported:** the model answered with nothing from the context;
+- **reader error:** wrong although the answer was in the context;
+- **retrieval error:** wrong or abstained and the answer was not in the context.
+
+All are checked by `tests/test_evaluate.py`.
+
+**Caveats found by inspecting outputs:**
+- *Answer in context is generous for common answers.* Worlds such as Roshar or Scadrial appear in many unrelated biographies, so for homeworld/world questions it overstates what was answerable, and with it the reader-error rate. It is reliable for rare answers (people, books, organizations).
+- *Retrieval hit is strict.* Text can reach an answer through a different entity's document (Vey has no biography, but his secretary Grelin's says "Guild in Lossand on Taldain"), so correct answers can have retrieval hit = 0.
+
+### B1 results vs B0, test split (95 questions, strict; `python src/compare.py`)
+| Group | n | B0 | **B1** |
+|---|---|---|---|
+| **Overall** | 95 | 0.070 | **0.330** |
+| KG questions | 79 | 0.072 | 0.245 |
+| Text-only questions | 16 | 0.062 | **0.750** (lenient 0.875) |
+| 1-hop / 2-hop | 55 / 40 | 0.036 / 0.117 | 0.370 / 0.275 |
+| single / set answer | 51 / 44 | 0.098 / 0.038 | 0.471 / 0.166 |
+| head / torso / tail | 38 / 28 / 12 | 0.149 / 0.036 / 0.000 | 0.351 / 0.345 / 0.333 |
+| **Abstained** | | 0.05 | **0.45** |
+| **Wrong (hallucinated)** | | **0.86** | 0.17 |
+| Unsupported by context | | — | 0.01 |
+
+Dev: B1 0.360 (B0 0.160).
+
+**Findings:**
+1. **Retrieval helps a lot:** 0.07 → 0.33 overall, and hallucination falls from 86% to 17%. With context, the model **abstains when the passages lack the answer (45%)** instead of guessing, and only 1% of its answers are unsupported by the context.
+2. **Text-only questions are essentially solved (0.75–0.875),** as designed. They validate B1 and show the text half of the data is usable.
+3. **KG questions stay low (0.245),** limited by coverage (only 31 / 79 test topics have any description) and by structure:
+   - `introduced_in`: 0.00, 100% abstained (book of introduction is never in the text);
+   - `sibling_practice`: 0.00; `practices`: 0.11; `parent_introduced_in`: 0.11;
+   - set questions: 0.166;
+   - `quote_speaker_homeworld`: 0.25. The quote is retrieved (retrieval hit 1.0), but its text does not say who spoke it, and the speaker is a graph link (spokenBy).
+
+   These are where S1 should show its value.
+4. **The popularity effect disappears:** head 0.351, tail 0.333. B1 depends on what is written, not on fame, unlike B0 (0.149 → 0.000).
+5. **Where text does well on 2-hop:** `member_org_world` scores 0.70, because biographies often state the place directly ("a member of the Guild in Lossand on Taldain"). Text can short-circuit a 2-hop path; S1 will have to match this.
+6. **A real reasoning failure:** "Who are the grandparents of Gavinor Kholin?" → "Elhokar; Aesudan" (his parents). The answer was in the context, but the 8B model did not chain the hops.
+
 ## 8. Known limitations (to report honestly)
 
 - Some organizations may still be duplicates: `Skybreaker` vs `Order of Skybreakers`; Radiant orders folded into `Knights Radiant` without recording which order.

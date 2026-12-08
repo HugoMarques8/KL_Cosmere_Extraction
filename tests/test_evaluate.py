@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from evaluate import parse_answer, score_question  # noqa: E402
+from evaluate import parse_answer, score_question, context_metrics, relevant_entities  # noqa: E402
 
 
 # gold(label, aliases)
@@ -68,6 +68,26 @@ ABSTAIN_CASES = [
 ]
 
 
+# (description, question, record, lenient score row, expected metrics subset)
+# Covers the retrieval / grounding metrics used for B1 and S1.
+_Q = {"answer_type": "single", "topic": ["res:X"], "answers": [gold("Roshar") | {"uri": "res:Roshar"}],
+      "evidence": [["res:X", "memberOf", "res:Org"], ["res:Org", "inWorld", "res:Roshar"]]}
+CONTEXT_CASES = [
+    ("answer present, model right",
+     _Q, {"context": "[1] Org (Organization): based on Roshar.", "retrieved": ["res:Org"]},
+     {"score": 1.0, "abstained": False, "parsed": ["Roshar"]},
+     {"retrieval_hit": 1, "answer_in_context": 1.0, "unsupported": 0, "reader_error": 0, "retrieval_error": 0}),
+    ("answer present, model wrong -> reader error",
+     _Q, {"context": "[1] Org (Organization): based on Roshar.", "retrieved": ["res:Org"]},
+     {"score": 0.0, "abstained": False, "parsed": ["Scadrial"]},
+     {"answer_in_context": 1.0, "unsupported": 1, "reader_error": 1, "retrieval_error": 0}),
+    ("answer absent, model abstains -> retrieval error, not unsupported",
+     _Q, {"context": "[1] Someone (Character): a farmer.", "retrieved": ["res:Someone"]},
+     {"score": 0.0, "abstained": True, "parsed": []},
+     {"retrieval_hit": 0, "answer_in_context": 0.0, "unsupported": 0, "reader_error": 0, "retrieval_error": 1}),
+]
+
+
 # main()
 # Input:  none.
 # Output: none; prints one line per case and exits with 1 if any case fails.
@@ -83,6 +103,15 @@ def main():
         ok = got == expected
         failures += not ok
         print(f"{'OK ' if ok else 'BAD'} abstain={expected!s:5} {raw!r}")
+    for desc, q, rec, row, expected in CONTEXT_CASES:
+        got = context_metrics(q, rec, row)
+        ok = all(got[k] == v for k, v in expected.items())
+        failures += not ok
+        print(f"{'OK ' if ok else 'BAD'} context: {desc}" + ("" if ok else f"  got {got}"))
+    rel = relevant_entities(_Q)
+    ok = rel == {"res:X", "res:Org"}
+    failures += not ok
+    print(f"{'OK ' if ok else 'BAD'} relevant entities exclude the answer: {sorted(rel)}")
     print(f"\n{failures} failure(s)")
     sys.exit(1 if failures else 0)
 

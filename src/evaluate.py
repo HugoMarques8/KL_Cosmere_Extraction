@@ -185,11 +185,90 @@ def aggregate(rows: list) -> dict:
             "abstain_rate": mean("abstained"), "wrong_rate": mean("wrong")}
 
 
+# contains(text_norm, phrase)
+# Input:  text_norm - an already normalized text; phrase - any string.
+# Output: bool - True if the normalized phrase occurs in text_norm as whole words.
+def contains(text_norm: str, phrase: str) -> bool:
+    p = normalize(phrase)
+    return bool(p) and re.search(rf"(^| ){re.escape(p)}( |$)", text_norm) is not None
+
+
+# relevant_entities(question)
+# Input:  question - one question dict.
+# Output: set of entity URIs whose retrieval helps answer it: the question's
+#         topic entities plus every node on the gold evidence path EXCEPT the
+#         answers themselves (e.g. for "Which world is the organization that X
+#         belongs to on?": X and X's organization).
+# Notes:  for text-only questions this is the topic, whose biography holds the
+#         evidence sentence. Answers are excluded because retrieving a document
+#         ABOUT the answer (e.g. the planet Roshar) does not say it is the answer.
+def relevant_entities(question: dict) -> set:
+    answers = {a["uri"] for a in question["answers"] if a["uri"]}
+    nodes = set(question["topic"])
+    for s, _, o in question.get("evidence", []):
+        nodes.update((s, o))
+    return nodes - answers
+
+
+# context_metrics(question, record, lenient_row)
+# Input:  question - one question dict; record - the system's saved record,
+#         which must contain "context" (the text given to the model) and
+#         "retrieved" (entity URIs); lenient_row - score_question() output with
+#         lenient matching for this question.
+# Output: dict with
+#         "retrieval_hit"      - 1 if any relevant entity (relevant_entities)
+#                                was retrieved, else 0;
+#         "answer_in_context"  - fraction of gold answers whose label or an
+#                                alias appears in the context (0..1). This is
+#                                an upper bound: the reader cannot be expected
+#                                to give an answer that is not in its context;
+#         "unsupported"        - 1 if the model answered but NONE of its
+#                                answer items appears in the context, i.e. it
+#                                answered from memory or made it up despite the
+#                                "use only the context" instruction;
+#         "reader_error"       - 1 if the answer was wrong although a gold
+#                                answer WAS in the context (the model failed);
+#         "retrieval_error"    - 1 if the answer was wrong (or abstained) and
+#                                no gold answer was in the context (retrieval
+#                                failed).
+# Notes:  only computed for systems that retrieve (B1, S1); B0 has no context.
+#         Presence is checked with whole-word matching on normalized text.
+def context_metrics(question: dict, record: dict, lenient_row: dict) -> dict:
+    ctx = normalize(record.get("context", ""))
+    retrieved = set(record.get("retrieved", []))
+    gold = question["answers"]
+    found = sum(any(contains(ctx, f) for f in [g["label"], *g.get("aliases", [])]) for g in gold)
+    in_ctx = found / len(gold)
+    answered = not lenient_row["abstained"]
+    unsupported = answered and not any(contains(ctx, it) for it in lenient_row["parsed"])
+    failed = lenient_row["score"] == 0
+    return {
+        "retrieval_hit": int(bool(retrieved & relevant_entities(question))),
+        "answer_in_context": round(in_ctx, 3),
+        "unsupported": int(unsupported),
+        "reader_error": int(failed and in_ctx > 0),
+        "retrieval_error": int(failed and in_ctx == 0),
+    }
+
+
+# aggregate_context(rows)
+# Input:  rows - list of context_metrics() dicts.
+# Output: dict of their means (same keys, plus "n").
+def aggregate_context(rows: list) -> dict:
+    n = len(rows)
+    if n == 0:
+        return {"n": 0}
+    return {"n": n, **{k: round(sum(r[k] for r in rows) / n, 3)
+                       for k in ("retrieval_hit", "answer_in_context", "unsupported",
+                                 "reader_error", "retrieval_error")}}
+
+
 # evaluate(results_path, split)
 # Input:  results_path - a results JSONL ({"id", "raw", ...} per line);
 #         split - "dev", "test" or "all".
 # Output: (summary, scored) - summary holds the overall and per-group tables
-#         for strict and lenient matching; scored is the per-question list.
+#         for strict and lenient matching (and, for systems that retrieve, a
+#         "context" table from context_metrics); scored is the per-question list.
 # Notes:  a question of the chosen split with no answer in the results file is
 #         scored as an empty answer and counted in "missing", so an unfinished
 #         run cannot look better than it is.
@@ -214,6 +293,9 @@ def evaluate(results_path: Path, split: str) -> tuple:
                **{f: q[f] for f in GROUP_FIELDS}}
         for mode in ("strict", "lenient"):
             row[mode] = score_question(q, raw, lenient=(mode == "lenient"))
+        rec = results.get(q["id"], {})
+        if "context" in rec:
+            row["context"] = context_metrics(q, rec, row["lenient"])
         scored.append(row)
 
     summary = {"results_file": str(results_path.relative_to(ROOT)), "split": split,
@@ -226,25 +308,46 @@ def evaluate(results_path: Path, split: str) -> tuple:
                 groups[str(r[field])].append(r[mode])
             table[field] = {k: aggregate(v) for k, v in sorted(groups.items())}
         summary[mode] = table
+    if scored and all("context" in r for r in scored):
+        table = {"overall": aggregate_context([r["context"] for r in scored])}
+        for field in GROUP_FIELDS:
+            groups = defaultdict(list)
+            for r in scored:
+                groups[str(r[field])].append(r["context"])
+            table[field] = {k: aggregate_context(v) for k, v in sorted(groups.items())}
+        summary["context"] = table
     return summary, scored
 
 
 # print_summary(summary)
 # Input:  summary - the dict returned by evaluate().
-# Output: none; prints the overall line and one table per group field, with the
-#         strict and lenient scores side by side.
+# Output: none; prints the overall line and one row per group, with the strict
+#         and lenient scores side by side. For systems that retrieve, five more
+#         columns: retrieval hit, answer in context, unsupported answers, reader
+#         errors and retrieval errors (see context_metrics).
 def print_summary(summary: dict) -> None:
     print(f"{summary['results_file']}  split={summary['split']}  "
           f"questions={summary['questions']}  missing={summary['missing']}\n")
-    fmt = "  {:<26} {:>4}  {:>7} {:>8}  {:>7} {:>7}"
-    print(fmt.format("group", "n", "strict", "lenient", "abstain", "wrong"))
-    rows = [("overall", summary["strict"]["overall"], summary["lenient"]["overall"])]
-    for field in GROUP_FIELDS:
-        for k in summary["strict"][field]:
-            rows.append((f"{field}={k}", summary["strict"][field][k], summary["lenient"][field][k]))
-    for name, s, l in rows:
-        print(fmt.format(name, s["n"], f"{s['score']:.3f}", f"{l['score']:.3f}",
-                         f"{l['abstain_rate']:.2f}", f"{l['wrong_rate']:.2f}"))
+    has_ctx = "context" in summary
+    fmt = "  {:<32} {:>4}  {:>7} {:>8}  {:>7} {:>6}"
+    cfmt = "  {:>6} {:>6} {:>6} {:>6} {:>6}"
+    head = fmt.format("group", "n", "strict", "lenient", "abstain", "wrong")
+    if has_ctx:
+        head += cfmt.format("ret", "inctx", "unsup", "rdErr", "rtErr")
+    print(head)
+    keys = [("overall", None)] + [(f, k) for f in GROUP_FIELDS for k in summary["strict"][f]]
+    for field, k in keys:
+        pick = (lambda t: t["overall"]) if field == "overall" else (lambda t: t[field][k])
+        s, l = pick(summary["strict"]), pick(summary["lenient"])
+        name = "overall" if field == "overall" else f"{field}={k}"
+        line = fmt.format(name, s["n"], f"{s['score']:.3f}", f"{l['score']:.3f}",
+                          f"{l['abstain_rate']:.2f}", f"{l['wrong_rate']:.2f}")
+        if has_ctx:
+            c = pick(summary["context"])
+            line += cfmt.format(*(f"{c[x]:.2f}" for x in ("retrieval_hit", "answer_in_context",
+                                                          "unsupported", "reader_error",
+                                                          "retrieval_error")))
+        print(line)
 
 
 # main()
