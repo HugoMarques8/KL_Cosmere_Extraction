@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from evaluate import parse_answer, score_question, context_metrics, relevant_entities  # noqa: E402
+from evaluate import parse_answer, score_question, context_metrics, relevant_entities, evidence_recall  # noqa: E402
 
 
 # gold(label, aliases)
@@ -112,6 +112,12 @@ def main():
     ok = rel == {"res:X", "res:Org"}
     failures += not ok
     print(f"{'OK ' if ok else 'BAD'} relevant entities exclude the answer: {sorted(rel)}")
+    ev = [evidence_recall(_Q, {"triples": [_Q["evidence"][0]]}),        # S1, half the evidence
+          evidence_recall(_Q, {"context": "..."}),                    # B1: no triples saved
+          evidence_recall({**_Q, "evidence": []}, {"triples": []})]   # text question: no evidence
+    ok = ev == [0.5, None, None]
+    failures += not ok
+    print(f"{'OK ' if ok else 'BAD'} evidence recall: half / undefined for B1 / undefined without evidence {ev}")
     print(f"\n{failures} failure(s)")
     sys.exit(1 if failures else 0)
 

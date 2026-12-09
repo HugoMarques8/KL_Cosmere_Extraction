@@ -188,6 +188,163 @@
         "abstain_rate": 1.0,
         "wrong_rate": 0.0
       }
+    },
+    "kg_only": {
+      "hops": {
+        "1": {
+          "n": 11,
+          "score": 0.182,
+          "hit_rate": 0.182,
+          "abstain_rate": 0.636,
+          "wrong_rate": 0.182
+        },
+        "2": {
+          "n": 10,
+          "score": 0.3,
+          "hit_rate": 0.3,
+          "abstain_rate": 0.6,
+          "wrong_rate": 0.1
+        }
+      },
+      "answer_type": {
+        "set": {
+          "n": 13,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 0.769,
+          "wrong_rate": 0.231
+        },
+        "single": {
+          "n": 8,
+          "score": 0.625,
+          "hit_rate": 0.625,
+          "abstain_rate": 0.375,
+          "wrong_rate": 0.0
+        }
+      },
+      "popularity": {
+        "head": {
+          "n": 9,
+          "score": 0.333,
+          "hit_rate": 0.333,
+          "abstain_rate": 0.556,
+          "wrong_rate": 0.111
+        },
+        "n/a": {
+          "n": 4,
+          "score": 0.25,
+          "hit_rate": 0.25,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.25
+        },
+        "tail": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "torso": {
+          "n": 7,
+          "score": 0.143,
+          "hit_rate": 0.143,
+          "abstain_rate": 0.714,
+          "wrong_rate": 0.143
+        }
+      },
+      "template": {
+        "grandparent": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "homeworld": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "introduced_in": {
+          "n": 2,
+          "score": 0.5,
+          "hit_rate": 0.5,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.0
+        },
+        "member_of": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.5
+        },
+        "member_org_world": {
+          "n": 2,
+          "score": 1.0,
+          "hit_rate": 1.0,
+          "abstain_rate": 0.0,
+          "wrong_rate": 0.0
+        },
+        "org_members_from_world": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.5
+        },
+        "org_members_practice": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "org_world": {
+          "n": 1,
+          "score": 1.0,
+          "hit_rate": 1.0,
+          "abstain_rate": 0.0,
+          "wrong_rate": 0.0
+        },
+        "parent_introduced_in": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "parents": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.5
+        },
+        "practices": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "quote_speaker_homeworld": {
+          "n": 1,
+          "score": 1.0,
+          "hit_rate": 1.0,
+          "abstain_rate": 0.0,
+          "wrong_rate": 0.0
+        },
+        "sibling_practice": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        }
+      }
     }
   },
   "lenient": {
@@ -375,6 +532,163 @@
         "abstain_rate": 1.0,
         "wrong_rate": 0.0
       }
+    },
+    "kg_only": {
+      "hops": {
+        "1": {
+          "n": 11,
+          "score": 0.273,
+          "hit_rate": 0.273,
+          "abstain_rate": 0.636,
+          "wrong_rate": 0.091
+        },
+        "2": {
+          "n": 10,
+          "score": 0.3,
+          "hit_rate": 0.3,
+          "abstain_rate": 0.6,
+          "wrong_rate": 0.1
+        }
+      },
+      "answer_type": {
+        "set": {
+          "n": 13,
+          "score": 0.077,
+          "hit_rate": 0.077,
+          "abstain_rate": 0.769,
+          "wrong_rate": 0.154
+        },
+        "single": {
+          "n": 8,
+          "score": 0.625,
+          "hit_rate": 0.625,
+          "abstain_rate": 0.375,
+          "wrong_rate": 0.0
+        }
+      },
+      "popularity": {
+        "head": {
+          "n": 9,
+          "score": 0.444,
+          "hit_rate": 0.444,
+          "abstain_rate": 0.556,
+          "wrong_rate": 0.0
+        },
+        "n/a": {
+          "n": 4,
+          "score": 0.25,
+          "hit_rate": 0.25,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.25
+        },
+        "tail": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "torso": {
+          "n": 7,
+          "score": 0.143,
+          "hit_rate": 0.143,
+          "abstain_rate": 0.714,
+          "wrong_rate": 0.143
+        }
+      },
+      "template": {
+        "grandparent": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "homeworld": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "introduced_in": {
+          "n": 2,
+          "score": 0.5,
+          "hit_rate": 0.5,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.0
+        },
+        "member_of": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.5
+        },
+        "member_org_world": {
+          "n": 2,
+          "score": 1.0,
+          "hit_rate": 1.0,
+          "abstain_rate": 0.0,
+          "wrong_rate": 0.0
+        },
+        "org_members_from_world": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.5
+        },
+        "org_members_practice": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "org_world": {
+          "n": 1,
+          "score": 1.0,
+          "hit_rate": 1.0,
+          "abstain_rate": 0.0,
+          "wrong_rate": 0.0
+        },
+        "parent_introduced_in": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "parents": {
+          "n": 2,
+          "score": 0.5,
+          "hit_rate": 0.5,
+          "abstain_rate": 0.5,
+          "wrong_rate": 0.0
+        },
+        "practices": {
+          "n": 2,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        },
+        "quote_speaker_homeworld": {
+          "n": 1,
+          "score": 1.0,
+          "hit_rate": 1.0,
+          "abstain_rate": 0.0,
+          "wrong_rate": 0.0
+        },
+        "sibling_practice": {
+          "n": 1,
+          "score": 0.0,
+          "hit_rate": 0.0,
+          "abstain_rate": 1.0,
+          "wrong_rate": 0.0
+        }
+      }
     }
   },
   "context": {
@@ -384,7 +698,8 @@
       "answer_in_context": 0.393,
       "unsupported": 0.04,
       "reader_error": 0.08,
-      "retrieval_error": 0.52
+      "retrieval_error": 0.52,
+      "evidence_recall": null
     },
     "source": {
       "kg": {
@@ -393,7 +708,8 @@
         "answer_in_context": 0.278,
         "unsupported": 0.048,
         "reader_error": 0.095,
-        "retrieval_error": 0.619
+        "retrieval_error": 0.619,
+        "evidence_recall": null
       },
       "text": {
         "n": 4,
@@ -401,7 +717,8 @@
         "answer_in_context": 1.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.0
+        "retrieval_error": 0.0,
+        "evidence_recall": null
       }
     },
     "hops": {
@@ -411,7 +728,8 @@
         "answer_in_context": 0.422,
         "unsupported": 0.067,
         "reader_error": 0.067,
-        "retrieval_error": 0.467
+        "retrieval_error": 0.467,
+        "evidence_recall": null
       },
       "2": {
         "n": 10,
@@ -419,7 +737,8 @@
         "answer_in_context": 0.35,
         "unsupported": 0.0,
         "reader_error": 0.1,
-        "retrieval_error": 0.6
+        "retrieval_error": 0.6,
+        "evidence_recall": null
       }
     },
     "answer_type": {
@@ -429,7 +748,8 @@
         "answer_in_context": 0.141,
         "unsupported": 0.0,
         "reader_error": 0.154,
-        "retrieval_error": 0.769
+        "retrieval_error": 0.769,
+        "evidence_recall": null
       },
       "single": {
         "n": 12,
@@ -437,7 +757,8 @@
         "answer_in_context": 0.667,
         "unsupported": 0.083,
         "reader_error": 0.0,
-        "retrieval_error": 0.25
+        "retrieval_error": 0.25,
+        "evidence_recall": null
       }
     },
     "popularity": {
@@ -447,7 +768,8 @@
         "answer_in_context": 0.528,
         "unsupported": 0.083,
         "reader_error": 0.083,
-        "retrieval_error": 0.333
+        "retrieval_error": 0.333,
+        "evidence_recall": null
       },
       "n/a": {
         "n": 4,
@@ -455,7 +777,8 @@
         "answer_in_context": 0.375,
         "unsupported": 0.0,
         "reader_error": 0.25,
-        "retrieval_error": 0.5
+        "retrieval_error": 0.5,
+        "evidence_recall": null
       },
       "tail": {
         "n": 1,
@@ -463,7 +786,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       },
       "torso": {
         "n": 8,
@@ -471,7 +795,8 @@
         "answer_in_context": 0.25,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.75
+        "retrieval_error": 0.75,
+        "evidence_recall": null
       }
     },
     "template": {
@@ -481,7 +806,8 @@
         "answer_in_context": 1.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.0
+        "retrieval_error": 0.0,
+        "evidence_recall": null
       },
       "grandparent": {
         "n": 1,
@@ -489,7 +815,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       },
       "homeworld": {
         "n": 2,
@@ -497,7 +824,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       },
       "introduced_in": {
         "n": 2,
@@ -505,7 +833,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.5,
         "reader_error": 0.0,
-        "retrieval_error": 0.5
+        "retrieval_error": 0.5,
+        "evidence_recall": null
       },
       "member_of": {
         "n": 2,
@@ -513,7 +842,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       },
       "member_org_world": {
         "n": 2,
@@ -521,7 +851,8 @@
         "answer_in_context": 1.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.0
+        "retrieval_error": 0.0,
+        "evidence_recall": null
       },
       "org_members_from_world": {
         "n": 2,
@@ -529,7 +860,8 @@
         "answer_in_context": 0.25,
         "unsupported": 0.0,
         "reader_error": 0.5,
-        "retrieval_error": 0.5
+        "retrieval_error": 0.5,
+        "evidence_recall": null
       },
       "org_members_practice": {
         "n": 1,
@@ -537,7 +869,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       },
       "org_world": {
         "n": 1,
@@ -545,7 +878,8 @@
         "answer_in_context": 1.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.0
+        "retrieval_error": 0.0,
+        "evidence_recall": null
       },
       "parent_introduced_in": {
         "n": 2,
@@ -553,7 +887,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       },
       "parents": {
         "n": 2,
@@ -561,7 +896,8 @@
         "answer_in_context": 0.5,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.5
+        "retrieval_error": 0.5,
+        "evidence_recall": null
       },
       "practices": {
         "n": 2,
@@ -569,7 +905,8 @@
         "answer_in_context": 0.167,
         "unsupported": 0.0,
         "reader_error": 0.5,
-        "retrieval_error": 0.5
+        "retrieval_error": 0.5,
+        "evidence_recall": null
       },
       "quote_speaker_homeworld": {
         "n": 1,
@@ -577,7 +914,8 @@
         "answer_in_context": 1.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 0.0
+        "retrieval_error": 0.0,
+        "evidence_recall": null
       },
       "sibling_practice": {
         "n": 1,
@@ -585,7 +923,8 @@
         "answer_in_context": 0.0,
         "unsupported": 0.0,
         "reader_error": 0.0,
-        "retrieval_error": 1.0
+        "retrieval_error": 1.0,
+        "evidence_recall": null
       }
     }
   }

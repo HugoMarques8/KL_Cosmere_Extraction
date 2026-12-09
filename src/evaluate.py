@@ -230,7 +230,11 @@ def relevant_entities(question: dict) -> set:
 #                                answer WAS in the context (the model failed);
 #         "retrieval_error"    - 1 if the answer was wrong (or abstained) and
 #                                no gold answer was in the context (retrieval
-#                                failed).
+#                                failed);
+#         "evidence_recall"    - only for systems that save the graph facts they
+#                                used ("triples", i.e. S1) and questions with
+#                                gold evidence triples: the fraction of those
+#                                triples that were in the context. None otherwise.
 # Notes:  only computed for systems that retrieve (B1, S1); B0 has no context.
 #         Presence is checked with whole-word matching on normalized text.
 def context_metrics(question: dict, record: dict, lenient_row: dict) -> dict:
@@ -248,26 +252,45 @@ def context_metrics(question: dict, record: dict, lenient_row: dict) -> dict:
         "unsupported": int(unsupported),
         "reader_error": int(failed and in_ctx > 0),
         "retrieval_error": int(failed and in_ctx == 0),
+        "evidence_recall": evidence_recall(question, record),
     }
+
+
+# evidence_recall(question, record)
+# Input:  question - one question dict; record - a saved system record.
+# Output: float 0..1 - share of the question's gold evidence triples found in
+#         record["triples"]; None if the record has no "triples" (B1) or the
+#         question has no evidence (text-only questions).
+def evidence_recall(question: dict, record: dict):
+    gold = question.get("evidence") or []
+    if "triples" not in record or not gold:
+        return None
+    got = {tuple(t) for t in record["triples"]}
+    return round(sum(tuple(t) in got for t in gold) / len(gold), 3)
 
 
 # aggregate_context(rows)
 # Input:  rows - list of context_metrics() dicts.
-# Output: dict of their means (same keys, plus "n").
+# Output: dict of their means (same keys, plus "n"). "evidence_recall" is the
+#         mean over the rows where it is defined, or None if it never is.
 def aggregate_context(rows: list) -> dict:
     n = len(rows)
     if n == 0:
         return {"n": 0}
-    return {"n": n, **{k: round(sum(r[k] for r in rows) / n, 3)
-                       for k in ("retrieval_hit", "answer_in_context", "unsupported",
-                                 "reader_error", "retrieval_error")}}
+    out = {"n": n, **{k: round(sum(r[k] for r in rows) / n, 3)
+                      for k in ("retrieval_hit", "answer_in_context", "unsupported",
+                                "reader_error", "retrieval_error")}}
+    ev = [r["evidence_recall"] for r in rows if r.get("evidence_recall") is not None]
+    out["evidence_recall"] = round(sum(ev) / len(ev), 3) if ev else None
+    return out
 
 
 # evaluate(results_path, split)
 # Input:  results_path - a results JSONL ({"id", "raw", ...} per line);
 #         split - "dev", "test" or "all".
 # Output: (summary, scored) - summary holds the overall and per-group tables
-#         for strict and lenient matching (and, for systems that retrieve, a
+#         for strict and lenient matching, each also with a "kg_only" copy of
+#         the groups computed on KG questions only (and, for systems that retrieve, a
 #         "context" table from context_metrics); scored is the per-question list.
 # Notes:  a question of the chosen split with no answer in the results file is
 #         scored as an empty answer and counted in "missing", so an unfinished
@@ -307,6 +330,18 @@ def evaluate(results_path: Path, split: str) -> tuple:
             for r in scored:
                 groups[str(r[field])].append(r[mode])
             table[field] = {k: aggregate(v) for k, v in sorted(groups.items())}
+        # the same groups restricted to KG questions: the text-only questions
+        # are all 1-hop/single, so mixing them in would make the hop and
+        # answer-type groups measure the answer's source, not the difficulty
+        table["kg_only"] = {}
+        for field in GROUP_FIELDS:
+            if field == "source":
+                continue
+            groups = defaultdict(list)
+            for r in scored:
+                if r["source"] == "kg":
+                    groups[str(r[field])].append(r[mode])
+            table["kg_only"][field] = {k: aggregate(v) for k, v in sorted(groups.items())}
         summary[mode] = table
     if scored and all("context" in r for r in scored):
         table = {"overall": aggregate_context([r["context"] for r in scored])}
@@ -324,16 +359,17 @@ def evaluate(results_path: Path, split: str) -> tuple:
 # Output: none; prints the overall line and one row per group, with the strict
 #         and lenient scores side by side. For systems that retrieve, five more
 #         columns: retrieval hit, answer in context, unsupported answers, reader
-#         errors and retrieval errors (see context_metrics).
+#         errors, retrieval errors and evidence recall ("-" when not defined,
+#         e.g. for B1; see context_metrics).
 def print_summary(summary: dict) -> None:
     print(f"{summary['results_file']}  split={summary['split']}  "
           f"questions={summary['questions']}  missing={summary['missing']}\n")
     has_ctx = "context" in summary
     fmt = "  {:<32} {:>4}  {:>7} {:>8}  {:>7} {:>6}"
-    cfmt = "  {:>6} {:>6} {:>6} {:>6} {:>6}"
+    cfmt = "  {:>6} {:>6} {:>6} {:>6} {:>6} {:>6}"
     head = fmt.format("group", "n", "strict", "lenient", "abstain", "wrong")
     if has_ctx:
-        head += cfmt.format("ret", "inctx", "unsup", "rdErr", "rtErr")
+        head += cfmt.format("ret", "inctx", "unsup", "rdErr", "rtErr", "evid")
     print(head)
     keys = [("overall", None)] + [(f, k) for f in GROUP_FIELDS for k in summary["strict"][f]]
     for field, k in keys:
@@ -346,7 +382,8 @@ def print_summary(summary: dict) -> None:
             c = pick(summary["context"])
             line += cfmt.format(*(f"{c[x]:.2f}" for x in ("retrieval_hit", "answer_in_context",
                                                           "unsupported", "reader_error",
-                                                          "retrieval_error")))
+                                                          "retrieval_error")),
+                                "-" if c.get("evidence_recall") is None else f"{c['evidence_recall']:.2f}")
         print(line)
 
 

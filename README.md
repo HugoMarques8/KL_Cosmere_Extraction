@@ -97,11 +97,15 @@ To ensure reliable cross-file linking, entities are resolved through one registr
 │   └── run_b0.py                    # Baseline B0: LLM answers without any retrieved context
 │   └── retrieve_text.py             # B1 retriever: one document per entity description, BM25 ranking
 │   └── run_b1.py                    # Baseline B1: LLM answers from the top-k BM25 passages
+│   └── link_entities.py             # S1 entity linking: names/aliases/quotes in the question -> graph URIs
+│   └── retrieve_kg.py               # S1 retrieval: SPARQL 2-hop links, ranking, facts written as sentences
+│   └── run_s1.py                    # System S1 (KG-RAG), with a --gold-entities perfect-linking variant
 │   └── evaluate.py                  # Scores any results file (exact match / set F1, by group; retrieval metrics)
 │   └── compare.py                   # Side-by-side table of all systems
 ├── tests/
 │   └── test_evaluate.py             # Checks the scoring and grounding metrics on hand-made cases
 │   └── test_retrieve_text.py        # Checks the tokenizer and BM25 ranking
+│   └── test_retrieve_kg.py          # Checks entity linking and graph retrieval on a tiny graph
 ├── results/                         # One folder per run: raw model answers + per-question scores
 ├── eval/                            # QA evaluation set (see eval/README.md)
 ├── reports/                         # One folder per run (QA summaries) + kg_validation/ (graph checks)
@@ -173,13 +177,23 @@ To ensure reliable cross-file linking, entities are resolved through one registr
    python src/run_b1.py --k 10 --split all             # writes results/b1-v1-k10_llama3.1-8b/b1-v1-k10_llama3.1-8b.jsonl
    ```
 
-10. **Score and compare systems:**
+10. **Run the KG system S1 (entity linking → SPARQL, 2 hops → facts as sentences → LLM):**
+    ```bash
+    python src/link_entities.py --eval                    # optional: linking accuracy on the QA set
+    python src/retrieve_kg.py "Who are the grandparents of Gavinor Kholin?" 20   # optional: inspect retrieved facts
+    python src/run_s1.py --n 60 --split all               # writes results/s1-v1-n60_llama3.1-8b/...
+    python src/run_s1.py --n 60 --split all --gold-entities   # perfect-linking variant
+    ```
+
+11. **Score and compare systems:**
     ```bash
     python src/evaluate.py results/b0-v2_llama3.1-8b/b0-v2_llama3.1-8b.jsonl --split test --show-errors 10
     python src/evaluate.py results/b1-v1-k10_llama3.1-8b/b1-v1-k10_llama3.1-8b.jsonl --split test
+    python src/evaluate.py results/s1-v1-n60_llama3.1-8b/s1-v1-n60_llama3.1-8b.jsonl --split test
     python src/compare.py --split test         # all systems side by side
     python tests/test_evaluate.py              # sanity checks of the scoring rules
     python tests/test_retrieve_text.py         # sanity checks of the BM25 retriever
+    python tests/test_retrieve_kg.py           # sanity checks of entity linking and graph retrieval
     ```
     `evaluate.py` prints strict and lenient scores overall and by source, hops, answer type, popularity and template (plus retrieval/grounding columns for systems that retrieve) and writes `reports/<run>/eval_<run>_<split>.json` plus per-question scores in `results/<run>/`.
 

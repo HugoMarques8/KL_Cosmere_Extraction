@@ -224,7 +224,7 @@ Built by `src/build_qa.py` (deterministic, seed 42) → `eval/qa.jsonl`, documen
 | **Overall** | 95 | **0.070** | 0.05 | **0.86** |
 | KG questions | 79 | 0.072 | 0.06 | 0.85 |
 | Text-only questions | 16 | 0.062 | 0.00 | 0.94 |
-| 1-hop / 2-hop | 55 / 40 | 0.036 / 0.117 | | |
+| 1-hop / 2-hop (all questions; KG only in 7f) | 55 / 40 | 0.036 / 0.117 | | |
 | head / torso / tail popularity | 38 / 28 / 12 | **0.149 / 0.036 / 0.000** | | |
 
 Dev split (25): 0.160. Summary JSONs: `reports/b0-v2_llama3.1-8b/eval_b0-v2_llama3.1-8b_{dev,test}.json`.
@@ -284,9 +284,9 @@ All are checked by `tests/test_evaluate.py`.
 | **Overall** | 95 | 0.070 | **0.330** |
 | KG questions | 79 | 0.072 | 0.245 |
 | Text-only questions | 16 | 0.062 | **0.750** (lenient 0.875) |
-| 1-hop / 2-hop | 55 / 40 | 0.036 / 0.117 | 0.370 / 0.275 |
-| single / set answer | 51 / 44 | 0.098 / 0.038 | 0.471 / 0.166 |
-| head / torso / tail | 38 / 28 / 12 | 0.149 / 0.036 / 0.000 | 0.351 / 0.345 / 0.333 |
+| 1-hop / 2-hop (all questions; KG only in 7f) | 55 / 40 | 0.036 / 0.117 | 0.370 / 0.275 |
+| single / set answer (all questions) | 51 / 44 | 0.098 / 0.038 | 0.471 / 0.166 |
+| head / torso / tail (all questions) | 38 / 28 / 12 | 0.149 / 0.036 / 0.000 | 0.351 / 0.345 / 0.333 |
 | **Abstained** | | 0.05 | **0.45** |
 | **Wrong (hallucinated)** | | **0.86** | 0.17 |
 | Unsupported by context | | — | 0.01 |
@@ -303,9 +303,91 @@ Dev: B1 0.360 (B0 0.160).
    - `quote_speaker_homeworld`: 0.25. The quote is retrieved (retrieval hit 1.0), but its text does not say who spoke it, and the speaker is a graph link (spokenBy).
 
    These are where S1 should show its value.
-4. **The popularity effect disappears:** head 0.351, tail 0.333. B1 depends on what is written, not on fame, unlike B0 (0.149 → 0.000).
+4. ~~**The popularity effect disappears:** head 0.351, tail 0.333.~~ **Corrected (2026-12-09, see 7f):** that flat pattern came from the text-only questions mixed into the groups. On KG questions only, B1 scores head 0.244, torso 0.295, tail 0.000 (tail n = 6), so there is no evidence that popularity stops mattering for B1.
 5. **Where text does well on 2-hop:** `member_org_world` scores 0.70, because biographies often state the place directly ("a member of the Guild in Lossand on Taldain"). Text can short-circuit a 2-hop path; S1 will have to match this.
 6. **A real reasoning failure:** "Who are the grandparents of Gavinor Kholin?" → "Elhokar; Aesudan" (his parents). The answer was in the context, but the 8B model did not chain the hops.
+
+## 7e. Phase 2: system S1, KG-RAG (2026-12-09)
+
+**Pipeline:** entity linking → SPARQL retrieval of graph links (2 hops) → ranking and a limit of n facts → facts written as sentences → the same LLM and prompt as B1.
+
+### Design (`src/link_entities.py`, `src/retrieve_kg.py`, `src/run_s1.py`)
+| Decision | Rationale |
+|---|---|
+| **S1 uses only graph links** (properties typed `owl:ObjectProperty`): no descriptions, names as facts, types or URLs. Decided with the user. | Clean contrast with B1 (text only). Combining both is the optional S2. |
+| **S1's system prompt is exactly B1's** (`SYSTEM_PROMPT_S1 = SYSTEM_PROMPT_B1`): same model, decoding and answer format. | B1 and S1 differ only in what the context holds. |
+| **Retrieval by graph traversal with SPARQL, not LLM-written SPARQL and not embeddings.** | An 8B model writing SPARQL is unreliable, so failures would measure query syntax rather than the graph. Similarity search misses the 2nd hop of a path, whose fact does not mention the question's entity. Traversal is deterministic and every fact is traceable (evidence recall). Text-to-SPARQL and dense retrieval over facts are left as future work. |
+| **Entity linking: greedy longest match** over the names, titles and aliases in the graph. A span must start with a capital letter or digit. Single words from the ontology's own vocabulary (property labels and class names, e.g. "Investiture") are skipped. Quotes are linked by fuzzy-matching the quoted sentence; a quote cut with "..." is compared with the start of each stored quote. A name shared by more than 3 entities is ignored; otherwise all candidates are kept. | The question text is the only input; the gold topic is never used except in the oracle variant. Two early problems were fixed: "Investiture" was linked in 22 questions from the wording "forms of Investiture", and 3 truncated quotes were missed. |
+| **Linking accuracy: 120 / 120** questions have all gold topics linked; 0.04 extra entities per question (`python src/link_entities.py --eval`). | **Caveat:** questions are template-generated with the graph's exact names, so linking is easy here; real users would misspell and paraphrase. |
+| **Retrieval:** hop 1 = all links in and out of each linked entity; hop 2 = outgoing links of every hop-1 neighbour. Queries are prepared SPARQL with `?e` bound per entity. | Covers every template: 1-hop, member→org→world, parent→book, sibling→Investiture, quote→speaker→homeworld, and intersections. Hop 2 is outgoing only because the hubs are huge (Roshar is the homeworld of 1,126 characters; The Way of Kings introduces 333). Speed: one query with `VALUES` over all entities and properties gave the same facts but took 30–60 s per question in rdflib; bound queries take under 1 s. |
+| **Ranking**, lexicographic: (1) a fact on a path between two linked entities, (2) the question mentions the fact's relation (stem match against the property's `rdfs:label`, plus a 5-entry synonym table such as said→spoken), (3) hop 1 before hop 2; ties broken by triple text. | Intersection questions ("members of X from Y") need the bridge rule; relation matching keeps the asked relation above hub noise. Class names ("character", "book") are excluded from relation matching: "the **character** who said" had pulled "point-of-view **character**" facts above the speaker's homeworld. |
+| **Verbalization:** one line per fact, `Subject — label — Object.`, using names and the ontology's own `rdfs:label`, grouped by subject. Symmetric properties (`owl:SymmetricProperty`: hasSibling, hasRelative) are written in both directions. | The graph stores siblings in one direction only; without this, half of the sibling answers would be unreadable. |
+| **Perfect-linking variant** (`--gold-entities`): same pipeline started from the gold topic entities. Decided with the user. | Separates linking errors from everything else. |
+| **New metric: evidence recall,** the share of a question's gold evidence triples in the context (only S1 can have it). | The most direct measure of whether graph retrieval worked. |
+
+### Tuning n (fact limit) on dev, frozen at **n = 60**
+| n | dev overall | dev KG (21) | evidence recall | median prompt tokens |
+|---|---|---|---|---|
+| 10 | **0.833** | 0.944 | 0.98 | 283 |
+| 30 | 0.810 | 0.964 | 1.00 | 367 |
+| **60** | 0.819 | **0.975** | 1.00 | 328* |
+| 100 | 0.819 | **0.975** | 1.00 | 367 |
+
+\*n=60 median is over all 120 questions; the others over dev.
+
+- **Retrieval alone** (no LLM): every dev gold fact is retrieved even at n = 30. Most entities have few links (median 14 facts in the context), so the limit only matters for hubs.
+- **Why 60 and not 10, the nominal best:** n = 10's lead overall is one text-only question ("Who is Elend Venture married to?": "Vin" vs "Sazed; Vin"), i.e. noise on 4 questions S1 is not built for. On KG questions, where n matters, n = 60/100 are best and keep all evidence. Test has bigger hubs than dev, so the smallest safe limit was preferred. Stated openly: the rule was "best dev score", and this is a judgement call within one question.
+
+### Results, test split (95 questions, strict; `python src/compare.py`)
+| Group | n | B0 | B1 | **S1** | S1 gold-linked |
+|---|---|---|---|---|---|
+| **Overall** | 95 | 0.070 | 0.330 | **0.718** | 0.732 |
+| KG questions | 79 | 0.072 | 0.245 | **0.851** | 0.855 |
+| Text-only questions | 16 | 0.062 | **0.750** | 0.062 | 0.125 |
+| *KG questions only:* | | | | | |
+| 1-hop / 2-hop | 39 / 40 | 0.026 / 0.117 | 0.214 / 0.275 | **0.949 / 0.756** | 0.949 / 0.764 |
+| single / set answer | 35 / 44 | 0.114 / 0.038 | 0.343 / 0.166 | **0.943 / 0.778** | 0.943 / 0.786 |
+| head / torso / tail popularity | 30 / 26 / 6 | 0.156 / 0.038 / 0.000 | 0.244 / 0.295 / 0.000 | 0.869 / 0.885 / 1.000 | 0.869 / 0.897 / 1.000 |
+| Abstained | | 0.05 | 0.45 | 0.15 | 0.14 |
+| **Wrong (hallucinated)** | | 0.86 | 0.17 | **0.07** | 0.07 |
+
+Dev: S1 0.819 (KG 0.975). S1 on test KG questions: retrieval hit 1.00, evidence recall 0.99, retrieval errors 0.00, reader errors 0.08, unsupported 0.00. Median prompt 328 tokens (B1: 829).
+
+**Templates B1 could not answer** (test, B1 → S1): introduced_in 0.00 → **1.00**; sibling_practice 0.00 → 0.84; parents 0.33 → 1.00; member_of 0.28 → 1.00; practices 0.11 → 0.83; quote_speaker_homeworld 0.25 → 0.75; member_org_world 0.70 → 1.00.
+
+**Findings:**
+1. **The graph is decisive for structured questions:** KG questions 0.245 (B1) → 0.851 (S1), and S1 also beats B1 overall (0.330 → 0.718) despite scoring ~0 on the text-only questions.
+2. **Multi-hop and lists are still harder, but far less than for text.** Overall S1 looks better on 2-hop (0.756) than 1-hop (0.691), but that is an artefact: all 16 text-only questions are 1-hop/single. **On KG questions alone: 1-hop 0.949 vs 2-hop 0.756; single 0.943 vs set 0.778.** The drop is the reader (evidence recall is ~1.0 on both): composing two facts and filtering lists is where the 8B model fails. Always report hop/answer-type groups on KG questions only, or the text questions distort them; this also applies to B0's "2-hop > 1-hop" artefact noted in 7c.
+3. **The two retrieval sources are complementary:** text-only questions are B1 0.750 vs S1 0.062, and the reverse holds on KG questions. This motivates S2 (hybrid).
+4. **Linking is not the bottleneck on this set:** gold-linked is only +0.014, and the differences are two questions with slightly different contexts plus GPU nondeterminism. Expected, since questions use exact names (see caveat above).
+5. **Remaining errors are all reader (LLM) errors** (evidence recall 0.99, no retrieval errors on KG questions). Of 17 imperfect KG answers:
+   - **Over-listing in intersection questions (6):** lists every member or every Roshar native in the context instead of the intersection; precision suffers.
+   - **Extra items (6):** e.g. "Words of Radiance; The Way of Kings", or "Rathalas; Roshar".
+   - **Failed chaining or abstention (4):** both grandparent questions (has parent → has parent not composed), one org_world, one parent_introduced_in.
+   - **Granularity (1):** "Investiture" instead of "Elantrian".
+
+   An 8B reader is the limit, not the graph.
+6. **Hallucination is lowest with S1** (7% wrong, 0% unsupported). When the facts are there, the model uses them; when not (text questions), it mostly abstains (69%).
+7. **Home advantage (must be stated in the paper):** KG questions were generated from this same graph by SPARQL templates, so S1's retrieval is aligned with how the questions were built. The text-only questions, the gold-linked ablation and the reader-error analysis are the counterweights. A fairer test would use questions written independently of the graph.
+
+## 7f. Reporting rule: difficulty groups on KG questions only (2026-12-09)
+
+All 16 text-only questions are 1-hop with a single answer, and the systems differ on them for reasons unrelated to difficulty (B1 0.750, S1 0.062). Mixed into the hop, answer-type and popularity groups, they make those groups measure *where the answer is* rather than *how hard the question is*, and they distort each system in a different direction:
+
+| Test, strict | 1-hop, all (n=55) | 1-hop, KG only (n=39) | 2-hop (n=40, no text questions) |
+|---|---|---|---|
+| B0 | 0.036 | 0.026 | 0.117 |
+| B1 | 0.370 | 0.214 | 0.275 |
+| S1 | 0.691 | **0.949** | 0.756 |
+
+With the mixed groups, B1 seems to find 1-hop easier and S1 seems to find 2-hop easier; both impressions are artefacts. **Rule:** overall, KG and text-only rows use all questions; the hop, answer-type and popularity groups are reported on KG questions only, and labelled so. `evaluate.py` now saves a `kg_only` copy of every group in each report, and `compare.py` uses it for those rows. All runs were re-scored; scores are unchanged, the reports only gain the new tables.
+
+**Corrections this caused:**
+- 7d finding 4 (B1's popularity effect "disappears") was wrong; corrected in place.
+- An S1 finding was drafted the wrong way ("better on 2-hop") and corrected before being logged.
+- B0's conclusions stand on KG questions only: head 0.156 → tail 0.000, and 2-hop > 1-hop remains a default-guess artefact.
+
+**Caveat:** on KG questions the popularity groups are small (tail n = 6), and 17 intersection questions have no single topic and so no popularity tag. Popularity differences there are suggestive only; the uncertainty analysis (bootstrap) should come before any claim.
 
 ## 8. Known limitations (to report honestly)
 
