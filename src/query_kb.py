@@ -1,10 +1,23 @@
+"""Two example SPARQL queries over the knowledge graph (a quick sanity check).
+
+Usage:
+    python src/query_kb.py      (run from the project root)
+
+Input:  knowledge/cosmere_knowledge_graph.ttl (made by src/lift_to_rdf.py).
+Output: printed results of the two queries below.
+Notes:  a demonstration that the graph loads and answers SPARQL; the QA
+        systems do not use these queries.
+"""
 from rdflib import Graph
 
+# Load the graph (path relative to the project root).
 g = Graph()
 print("Parsing TTL graph...")
 g.parse("knowledge/cosmere_knowledge_graph.ttl", format="turtle")
 print(f"Graph loaded successfully with {len(g)} triples.")
 
+# Query 1: the 5 worlds that are the homeworld of the most characters
+# (join Character -> homeworld -> planet name, grouped and counted).
 query_1 = """
 PREFIX cosmere: <http://example.org/cosmere/ontology#>
 PREFIX schema: <http://schema.org/>
@@ -20,6 +33,8 @@ ORDER BY DESC(?characterCount)
 LIMIT 5
 """
 
+# Query 2: 10 characters whose homeworld is Scadrial, with their species and
+# worldhopper flag. OPTIONAL keeps characters that lack one of those values.
 query_2 = """
 PREFIX cosmere: <http://example.org/cosmere/ontology#>
 PREFIX planet:  <http://example.org/cosmere/resource/planet/>
@@ -37,7 +52,8 @@ ORDER BY LCASE(STR(?name))
 LIMIT 10
 """
 
-print("\n 5 Homewrolds with the most characters:")
+# Run both queries and print their rows.
+print("\n 5 Homeworlds with the most characters:")
 for row in g.query(query_1):
     print(f"Planet: {row.planetName}, Character Count: {row.characterCount}")
 

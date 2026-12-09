@@ -15,6 +15,8 @@ from llm import chat, DEFAULT_MODEL
 from retrieve_text import load_index
 from run_b0 import ANSWER_FORMAT, load_questions
 
+# Project folders and files (paths are built from this file's location, so
+# the script works from any working directory).
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 

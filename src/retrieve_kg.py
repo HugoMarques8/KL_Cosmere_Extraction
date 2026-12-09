@@ -12,6 +12,7 @@ from rdflib.namespace import DCTERMS, FOAF
 
 from link_entities import KG_PATH, Linker, norm
 
+# schema.org namespace (schema:name for organizations and concepts, schema:text for quotes).
 S = "http://schema.org/"
 
 # The two SPARQL queries S1 retrieval is built from. Each runs with ?e bound

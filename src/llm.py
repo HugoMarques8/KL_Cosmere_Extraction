@@ -1,3 +1,12 @@
+"""Minimal client for a local Ollama server, shared by every system (B0, B1, S1).
+
+Usage (from another script):
+    from llm import chat
+    out = chat(system_prompt, user_message)   # out["text"] is the answer
+
+Needs Ollama running locally (ollama serve) with the model pulled
+(ollama pull llama3.1:8b). Uses only the standard library.
+"""
 import json
 import time
 import urllib.error

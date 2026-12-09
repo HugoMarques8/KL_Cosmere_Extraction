@@ -1,10 +1,25 @@
+"""Lift the Kaggle Cosmere CSV files (dataset/csv/) to an RDF/OWL knowledge graph.
+
+Usage:
+    python src/lift_to_rdf.py
+
+Writes knowledge/cosmere_knowledge_graph.ttl: the T-Box (classes and
+properties, reusing FOAF, schema.org and Dublin Core where they fit) and the
+A-Box (planets, books, characters, organizations, Investiture concepts,
+connections and quotes). Hand-written Python instead of RML/morph-kgc because
+the values need normalization and entity linking before they can be mapped
+(see decisions.md, section 5). Check the result with src/validate_kg.py.
+"""
 import re
 import pandas as pd
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, OWL, XSD, URIRef
 from rdflib.namespace import FOAF, DCTERMS
 from pathlib import Path
 
+# The graph being built (module-level: every helper below adds to it).
 g = Graph()
+# Namespaces: COSMERE for our own ontology terms (T-Box), RES for instances
+# (A-Box, one URI per entity: res:character/Kaladin), SCHEMA for schema.org.
 COSMERE = Namespace("http://example.org/cosmere/ontology#")
 RES = Namespace("http://example.org/cosmere/resource/")
 SCHEMA = Namespace("http://schema.org/")
@@ -17,6 +32,7 @@ g.bind("dcterms", DCTERMS)
 g.bind("owl", OWL)
 g.bind("rdfs", RDFS)
 
+# Input folder (CSV files from src/data_set.py) and output file.
 project_root = Path(__file__).resolve().parent.parent
 base_csv = project_root / "dataset" / "csv"
 output_path = project_root / "knowledge" / "cosmere_knowledge_graph.ttl"
@@ -25,11 +41,20 @@ output_path = project_root / "knowledge" / "cosmere_knowledge_graph.ttl"
 # Generic helpers
 # ---------------------------------------------------------------------------
 
+# is_valid(val)
+# Input:  val - a CSV cell (any type, possibly NaN).
+# Output: bool - False for missing values and the scraper's placeholders
+#         ("", "None", "nan", "[]"), True otherwise.
+# Notes:  every cell is checked with this before it is used.
 def is_valid(val) -> bool:
     return pd.notna(val) and str(val).strip() not in ("", "None", "nan", "[]")
 
+# strip_parentheses(text)
+# Input:  text - a name that may carry qualifiers, e.g. "Red (Scadrial)".
+# Output: str - the name without any "(...)" part, or None if nothing is left.
+# Notes:  also removes UNBALANCED brackets left by the scraper:
+#         "Knights Radiant (Windrunner" and "Skybreaker)".
 def strip_parentheses(text):
-    """Remove '(...)' qualifiers, including unbalanced ones left by scraping."""
     if not is_valid(text):
         return None
     cleaned = re.sub(r"\s*\(.*?\)", "", str(text))
@@ -37,8 +62,12 @@ def strip_parentheses(text):
     cleaned = cleaned.replace(")", "").strip()        # 'Skybreaker)'
     return cleaned if cleaned else None
 
+# strip_wiki_markup(text)
+# Input:  text - a cell that may contain wiki infobox residue.
+# Output: str - the text before the first "|" with any "Category:..." tail
+#         removed, or None if nothing is left.
+# Notes:  e.g. "Roshar|nation=Alethkar" -> "Roshar"; "Category: Scholars" -> None.
 def strip_wiki_markup(text):
-    """Drop infobox residue such as '|nation=Alethkar' or 'Category: Scholars'."""
     if not is_valid(text):
         return None
     cleaned = str(text).split("|")[0]
@@ -46,45 +75,82 @@ def strip_wiki_markup(text):
     cleaned = cleaned.strip()
     return cleaned if cleaned else None
 
+# is_former(text)
+# Input:  text - a relation target, e.g. "Ghostbloods (former)".
+# Output: bool - True if it is marked "(former)", "(formerly)" or "formerly)".
+# Notes:  decides memberOf vs formerMemberOf and practicesInvestiture vs
+#         formerlyPracticedInvestiture.
 def is_former(text) -> bool:
     return bool(re.search(r"\((former|formerly)\)|\bformerly\)", str(text), re.I))
 
+# mint_uri(category, identifier)
+# Input:  category - the URI's type folder ("character", "planet", "book"...);
+#         identifier - the entity's name.
+# Output: URIRef - RES + "category/Name", with every character other than
+#         letters, digits, "_" and "-" turned into "_" (runs collapsed).
+# Notes:  the ONLY place URIs are made, so the same name always gives the same
+#         URI: that is what lets different CSV files link to one node.
 def mint_uri(category: str, identifier: str) -> URIRef:
     clean = re.sub(r"[^a-zA-Z0-9_-]", "_", str(identifier).strip())
     clean = re.sub(r"_+", "_", clean).strip("_")
     return RES[f"{category}/{clean}"]
 
+# upper_first(text)
+# Input:  text - a name.
+# Output: str - the same name with only its first letter capitalized
+#         ("roshar" -> "Roshar"; "First of the Sun" unchanged).
+# Notes:  str.title() is not used because it would change "of" and "the".
 def upper_first(text: str) -> str:
-    """Capitalise only the first letter ('roshar' -> 'Roshar', 'First of the Sun' unchanged)."""
     return text[:1].upper() + text[1:]
 
 # ---------------------------------------------------------------------------
 # Entity resolvers (one registry per entity type, keyed by a normalised form)
 # ---------------------------------------------------------------------------
 
+# Homeworld values that are not planets (places, realms, placeholders); a
+# character whose homeworld is one of these simply gets no homeworld link.
 NON_PLANETS = {"unknown", "cosmere", "silverlight", "cube", "cognitive realm"}
+# Different names for the same world, mapped to the one name the graph uses.
 PLANET_ALIASES = {
     "Farkeeper the Bright": "Farkeeper",
     "Nightstar the Hidden": "Nightstar",
 }
 
+# normalize_planet(name)
+# Input:  name - a raw world value from any CSV ("roshar", "Roshar (planet)",
+#         "Nightstar the Hidden").
+# Output: str - the canonical planet or star-system name ("Roshar",
+#         "Nightstar"), or None if it is not a planet (NON_PLANETS, empty).
+# Notes:  wiki markup and qualifiers removed, first letter capitalized, then
+#         PLANET_ALIASES applied, so every spelling maps to one node.
 def normalize_planet(name):
-    """Canonical planet/system name, or None for non-places."""
     clean = strip_parentheses(strip_wiki_markup(name))
     if not clean or clean.lower() in NON_PLANETS:
         return None
     clean = upper_first(clean)
     return PLANET_ALIASES.get(clean, clean)
 
+# planet_class(name)
+# Input:  name - a normalized planet name.
+# Output: COSMERE.StarSystem if the name ends with " system" (e.g. "Rosharan
+#         system"), otherwise COSMERE.Planet.
 def planet_class(name: str):
     return COSMERE.StarSystem if name.lower().endswith(" system") else COSMERE.Planet
 
+# planet_uri(name)
+# Input:  name - a raw world value.
+# Output: URIRef of the planet (res:planet/<normalized name>), or None if the
+#         value is not a planet.
+# Notes:  only builds the URI; it does not add the planet to the graph (see
+#         link_planet).
 def planet_uri(name):
     norm = normalize_planet(name)
     return mint_uri("planet", norm) if norm else None
 
 # --- Books -----------------------------------------------------------------
 
+# Book titles that are written differently across the CSV files, mapped (as
+# lowercase keys, see book_key) to the key of the title used in the bibliography.
 BOOK_KEY_ALIASES = {
     "white sand": "white sand volume 1-3",
     "shadows for silence": "shadows for silence in the forests of hell",
@@ -92,6 +158,13 @@ BOOK_KEY_ALIASES = {
 }
 book_registry = {}   # key -> URIRef
 
+# book_key(title)
+# Input:  title - a raw book title in any of its variants.
+# Output: str - a lowercase matching key, or None for an empty title.
+# Notes:  removes qualifiers, a series prefix ("Mistborn: ", "The Stormlight
+#         Archive: "), a leading "The", writes "vol." as "volume", collapses
+#         spaces, then applies BOOK_KEY_ALIASES. So "The Way of Kings" and
+#         "The Stormlight Archive: The Way of Kings" get the same key.
 def book_key(title):
     t = strip_parentheses(title)
     if not t:
@@ -103,9 +176,14 @@ def book_key(title):
     t = re.sub(r"\s+", " ", t).strip()
     return BOOK_KEY_ALIASES.get(t, t)
 
+# resolve_book(title)
+# Input:  title - a raw book title in any variant.
+# Output: URIRef of the book, or None for an empty title.
+# Notes:  looks the title up by book_key in book_registry. A title seen for the
+#         first time is created and typed schema:Book with its dcterms:title,
+#         so works that are not in the bibliography (novellas, comics,
+#         guides) still exist as nodes and no link to them dangles.
 def resolve_book(title):
-    """Return the book URI for any title variant; works not in the bibliography
-    (novellas, comics, guides) are created on first sight so no link dangles."""
     key = book_key(title)
     if not key:
         return None
@@ -119,6 +197,8 @@ def resolve_book(title):
 
 # --- Characters ------------------------------------------------------------
 
+# Every character name in cosmere_characters.csv (exact, as written). Filled
+# before books and relatives are lifted, so names can be checked against it.
 known_characters = set()
 
 # Kinship words used as placeholders in relative lists ("Parents: Father").
@@ -129,6 +209,21 @@ KINSHIP_WORDS = {"father", "mother", "parent", "sister", "brother", "sibling",
                  "uncle", "aunt", "cousin", "nephew", "niece",
                  "grandfather", "grandmother", "grandparent", "grandson", "granddaughter"}
 
+# resolve_character_uri(raw_name)
+# Input:  raw_name - a character reference from any CSV (POV list, relative,
+#         connection source, quote speaker).
+# Output: URIRef of an existing character, or None if it cannot be resolved.
+# Notes:  tried in order, first match wins:
+#           1. the exact name ("Red (Scadrial)" stays distinct from "Red");
+#           2. the name without parentheses;
+#           3. a kinship word ("Father") -> None (see KINSHIP_WORDS);
+#           4. the longest known name that starts it ("Kaladin Stormblessed said"
+#              -> "Kaladin");
+#           5. a known name that extends it, only if exactly one does
+#              ("Dalinar" -> "Dalinar Kholin").
+#         Never mints a URI for an unknown name: that would create an untyped
+#         (dangling) node. Measured: 601/656 family links resolved
+#         (decisions.md, section 6).
 def resolve_character_uri(raw_name):
     if not is_valid(raw_name):
         return None
@@ -150,14 +245,19 @@ def resolve_character_uri(raw_name):
         return mint_uri("character", extensions[0])
     return None                                   # unresolved: never mint an untyped node
 
+# split_list(val)
+# Input:  val - a comma-separated cell, e.g. "a, b , c".
+# Output: list[str] - the stripped items ["a", "b", "c"]; empty and
+#         placeholder items dropped; [] for a missing cell.
 def split_list(val):
-    """'a, b , c' -> ['a', 'b', 'c'] (empty and placeholder items dropped)."""
     if not is_valid(val):
         return []
     return [x.strip() for x in str(val).split(",") if is_valid(x.strip())]
 
 # --- Organizations ---------------------------------------------------------
 
+# Different names for the same organization, mapped to the name used in
+# organizations.csv (applied everywhere an organization name is read).
 ORG_ALIASES = {
     "Diagram": "Diagram (group)",
     "Sons of Honour": "Sons of Honor",
@@ -166,10 +266,19 @@ ORG_ALIASES = {
     "The Helm": "Helm",
     "Knight Radiant": "Knights Radiant",
 }
+# Words that are not an organization on their own ("army" from "Kholin army").
 GENERIC_ORG_TERMS = {"army"}
-org_registry = {}    # exact name -> URIRef
-curated_orgs = set() # names from organizations.csv (safe to substring-match)
+# Every organization node created so far: exact (alias-resolved) name -> URIRef.
+org_registry = {}
+# Names from organizations.csv only; the only names that may be searched for
+# inside a longer, glued value (see resolve_orgs).
+curated_orgs = set()
 
+# register_org(name)
+# Input:  name - an organization name.
+# Output: URIRef of the organization.
+# Notes:  ORG_ALIASES applied first; a new name is created and typed
+#         cosmere:Organization with its schema:name. Idempotent.
 def register_org(name: str) -> URIRef:
     name = ORG_ALIASES.get(name, name)
     if name not in org_registry:
@@ -179,9 +288,18 @@ def register_org(name: str) -> URIRef:
         g.add((uri, SCHEMA.name, Literal(name, datatype=XSD.string)))
     return org_registry[name]
 
+# resolve_orgs(raw)
+# Input:  raw - the target of a MEMBER_OF connection: one organization, one
+#         with a qualifier ("Ghostbloods (former)"), or several glued together
+#         by the scraper ("Ghostbloods Devotary of Insight").
+# Output: list of organization URIRefs ([] for empty, markup or generic values).
+# Notes:  an exact (alias-resolved) name is returned directly. Otherwise
+#         curated names are cut out of the string, longest first; whatever is
+#         left (repeated words collapsed) becomes a new organization unless it
+#         is only generic terms. Only curated names are searched inside a
+#         string, so "Kholin army" stays one organization instead of becoming
+#         "Kholin" + "army".
 def resolve_orgs(raw):
-    """A MEMBER_OF cell may hold one org, an org with a qualifier, or several
-    orgs glued together by the scraper. Returns a list of organization URIs."""
     if not is_valid(raw) or str(raw).strip().startswith("|"):
         return []
     text = re.sub(r"Category:.*$", "", str(raw)).strip()
@@ -206,13 +324,27 @@ def resolve_orgs(raw):
 
 # --- Investiture (magic systems, glossary concepts, practitioner abilities) -
 
-concept_registry = {}  # lowercase name -> URIRef
+# Every Investiture concept created so far: concept_key -> URIRef. Shared by
+# magic systems, glossary terms and practitioner abilities, so the same name
+# from different CSV files becomes one node.
+concept_registry = {}
 
+# concept_key(name)
+# Input:  name - a magic system, glossary term or ability name.
+# Output: str - lowercase key without a trailing " magic"
+#         ("Windrunner magic" and "Windrunner" -> "windrunner").
 def concept_key(name: str) -> str:
     k = name.lower().strip()
     k = re.sub(r"\s+magic$", "", k)          # 'Windrunner magic' == 'Windrunner'
     return k
 
+# register_concept(name, cls)
+# Input:  name - concept name; cls - its class (MagicSystem,
+#         InvestitureConcept or InvestitureAbility).
+# Output: URIRef of the concept.
+# Notes:  created with its schema:name on first sight. The class is added
+#         every time, so a concept found in two files gets both types
+#         (e.g. a glossary term that is also a practitioner ability).
 def register_concept(name: str, cls) -> URIRef:
     key = concept_key(name)
     if key not in concept_registry:
@@ -223,6 +355,13 @@ def register_concept(name: str, cls) -> URIRef:
     g.add((uri, RDF.type, cls))
     return uri
 
+# resolve_ability(raw)
+# Input:  raw - the target of a PRACTICES_INVESTITURE connection
+#         ("Windrunner", "Allomancy (formerly)").
+# Output: URIRef of the concept (typed InvestitureAbility), or None for
+#         empty, markup or too-short (< 3 letters) values.
+# Notes:  qualifiers and a trailing " magic" are removed and the first letter
+#         capitalized before registering.
 def resolve_ability(raw):
     if not is_valid(raw) or str(raw).strip().startswith("|"):
         return None
@@ -237,12 +376,23 @@ def resolve_ability(raw):
 # ---------------------------------------------------------------------------
 print("Adding TBox definitions...")
 
+# add_class(cls, label, parent=None)
+# Input:  cls - class URI; label - English rdfs:label; parent - optional
+#         superclass (e.g. FOAF.Person for Character).
+# Output: none; adds the owl:Class, its label and rdfs:subClassOf to g.
 def add_class(cls, label, parent=None):
     g.add((cls, RDF.type, OWL.Class))
     g.add((cls, RDFS.label, Literal(label, lang="en")))
     if parent is not None:
         g.add((cls, RDFS.subClassOf, parent))
 
+# add_property(prop, kind, domain, rng, label)
+# Input:  prop - property URI; kind - OWL.ObjectProperty (links between
+#         entities) or OWL.DatatypeProperty (values); domain, rng - its
+#         rdfs:domain and rdfs:range; label - English rdfs:label.
+# Output: none; adds the declaration to g.
+# Notes:  domain and range are what validate_kg.py checks every triple
+#         against; the labels are what S1 uses to write facts as text.
 def add_property(prop, kind, domain, rng, label):
     g.add((prop, RDF.type, kind))
     g.add((prop, RDFS.domain, domain))
@@ -259,6 +409,9 @@ add_class(COSMERE.MagicSystem, "Magic System or Investiture Topic", COSMERE.Inve
 add_class(COSMERE.InvestitureAbility, "Investiture Ability or Practitioner Type", COSMERE.InvestitureConcept)
 add_class(COSMERE.Quote, "Cosmere Quote", SCHEMA.Quotation)
 
+# Classes above; properties below (OP = links between entities, DP = values).
+# hasSibling and hasRelative are declared owl:SymmetricProperty: each is stored
+# in the direction found in the data, and the inverse is implied, not added.
 OP, DP = OWL.ObjectProperty, OWL.DatatypeProperty
 add_property(COSMERE.homeworld, OP, COSMERE.Character, COSMERE.Planet, "homeworld")
 add_property(COSMERE.introducedIn, OP, COSMERE.Character, SCHEMA.Book, "introduced in")
@@ -292,6 +445,9 @@ add_property(COSMERE.ethnicityNationality, DP, COSMERE.Character, XSD.string, "e
 # ---------------------------------------------------------------------------
 # ABox
 # ---------------------------------------------------------------------------
+# --- Planets and star systems (cosmere_planets_systems.csv) -----------------
+# One node per normalized world; the raw name kept as an alias if it differs;
+# planets linked to their star system (inSystem).
 print("Lifting planets...")
 planets_df = pd.read_csv(base_csv / "cosmere_planets_systems.csv")
 for _, row in planets_df.iterrows():
@@ -316,8 +472,14 @@ for _, row in planets_df.iterrows():
             g.add((sys_uri, SCHEMA.name, Literal(sys_name, datatype=XSD.string)))
             g.add((p_uri, COSMERE.inSystem, sys_uri))
 
+# link_planet(subject, prop, raw)
+# Input:  subject - the entity URI; prop - the property (homeworld, inWorld,
+#         originWorld); raw - the raw world value.
+# Output: none; adds (subject, prop, planet) to g, or nothing if raw is not a
+#         planet.
+# Notes:  a world that the planets file does not list is created and typed
+#         on first use, so the link never dangles.
 def link_planet(subject, prop, raw):
-    """Add subject-prop->planet, making sure the planet node is typed."""
     p_uri = planet_uri(raw)
     if p_uri is None:
         return
@@ -331,6 +493,9 @@ def link_planet(subject, prop, raw):
 characters_df = pd.read_csv(base_csv / "cosmere_characters.csv")
 known_characters.update(str(n).strip() for n in characters_df["name"] if is_valid(n))
 
+# --- Books (cosmere_books.csv) -----------------------------------------------
+# Metadata as literals; setIn only to declared planets; POV characters
+# resolved with resolve_character_uri.
 print("Lifting books...")
 books_df = pd.read_csv(base_csv / "cosmere_books.csv")
 for _, row in books_df.iterrows():
@@ -363,6 +528,9 @@ for _, row in books_df.iterrows():
         if c_uri:
             g.add((b_uri, COSMERE.povCharacter, c_uri))
 
+# --- Characters (cosmere_characters.csv) -------------------------------------
+# Type, name, homeworld, species, worldhopper flag, book of introduction, the
+# textual attributes, and family links parsed from the "relatives" column.
 print("Lifting characters...")
 for _, row in characters_df.iterrows():
     if not is_valid(row.get("name")):
@@ -409,6 +577,9 @@ for _, row in characters_df.iterrows():
                 if r_uri and r_uri != c_uri:
                     g.add((c_uri, prop, r_uri))
 
+# --- Organizations (cosmere_organizations.csv) -------------------------------
+# Each one is curated (allowed for substring matching); "world" becomes
+# inWorld if it is a planet, otherwise a cosmere:realm literal.
 print("Lifting organizations...")
 orgs_df = pd.read_csv(base_csv / "cosmere_organizations.csv")
 for _, row in orgs_df.iterrows():
@@ -430,6 +601,8 @@ for _, row in orgs_df.iterrows():
     if is_valid(row.get("coppermind_url")):
         g.add((o_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip())))
 
+# --- Magic systems (cosmere_magic_systems.csv) -------------------------------
+# Rows that are characters are skipped; world(s) of origin linked as planets.
 print("Lifting magic systems...")
 magic_df = pd.read_csv(base_csv / "cosmere_magic_systems.csv")
 for _, row in magic_df.iterrows():
@@ -449,6 +622,8 @@ for _, row in magic_df.iterrows():
     if is_valid(row.get("coppermind_url")):
         g.add((m_uri, SCHEMA.url, URIRef(str(row["coppermind_url"]).strip())))
 
+# --- Investiture glossary (cosmere_investiture_glossary.csv) ----------------
+# Each term is an InvestitureConcept (merged with a magic system of the same key).
 print("Lifting investiture glossary...")
 glossary_df = pd.read_csv(base_csv / "cosmere_investiture_glossary.csv")
 for _, row in glossary_df.iterrows():
@@ -490,6 +665,9 @@ for _, row in links_df.iterrows():
     else:
         print(f"  ! unhandled relation {relation!r}")
 
+# --- Quotes (cosmere_character_quotes_and_dialogues.csv) ---------------------
+# One Quote node per quote_id: its text, moment and context, linked to the
+# speaker (spokenBy) and the book (spokenInBook) when they resolve.
 print("Lifting characters quotes and dialogues...")
 quotes_df = pd.read_csv(base_csv / "cosmere_character_quotes_and_dialogues.csv")
 for _, row in quotes_df.iterrows():
@@ -509,5 +687,6 @@ for _, row in quotes_df.iterrows():
     if b_uri:
         g.add((q_uri, COSMERE.spokenInBook, b_uri))
 
+# --- Output ------------------------------------------------------------------
 g.serialize(destination=str(output_path), format="turtle")
 print(f"Knowledge graph serialized to {output_path} with {len(g)} triples.")

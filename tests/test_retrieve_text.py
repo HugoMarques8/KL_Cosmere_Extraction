@@ -9,6 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from retrieve_text import BM25, tokenize  # noqa: E402
 
+# A tiny hand-made corpus in the same format build_corpus produces
+# ("Name (Type): text"); d3 repeats a word to test term frequency.
 DOCS = [
     {"id": "d1", "text": "Dallet (Character): Dallet is killed by Helaran Davar."},
     {"id": "d2", "text": "Cenn (Character): Cenn is looked after by Dallet and Kaladin."},

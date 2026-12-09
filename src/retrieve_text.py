@@ -13,8 +13,11 @@ from pathlib import Path
 from rdflib import Graph, RDF, URIRef
 from rdflib.namespace import DCTERMS, FOAF
 
+# Project folders and files (paths are built from this file's location, so
+# the script works from any working directory).
 ROOT = Path(__file__).resolve().parent.parent
 KG_PATH = ROOT / "knowledge" / "cosmere_knowledge_graph.ttl"
+# schema.org namespace (schema:name, schema:text, schema:alternateName...).
 S = "http://schema.org/"
 
 # Standard BM25 parameters (Robertson & Zaragoza). k1 controls how fast repeated

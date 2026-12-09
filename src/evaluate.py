@@ -16,6 +16,8 @@ import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
+# Project folders and files (paths are built from this file's location, so
+# the script works from any working directory).
 ROOT = Path(__file__).resolve().parent.parent
 QA_PATH = ROOT / "eval" / "qa.jsonl"
 REPORTS_DIR = ROOT / "reports"

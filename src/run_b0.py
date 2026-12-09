@@ -12,6 +12,8 @@ from pathlib import Path
 
 from llm import chat, DEFAULT_MODEL
 
+# Project folders and files (paths are built from this file's location, so
+# the script works from any working directory).
 ROOT = Path(__file__).resolve().parent.parent
 QA_PATH = ROOT / "eval" / "qa.jsonl"
 RESULTS_DIR = ROOT / "results"

@@ -1,3 +1,18 @@
+"""Build the QA evaluation set from the knowledge graph.
+
+Usage:
+    python src/build_qa.py
+
+Input:  knowledge/cosmere_knowledge_graph.ttl and the 20 hand-written
+        text-only questions in eval/qa_text.jsonl.
+Output: eval/qa_kg.jsonl (100 questions generated from the graph with SPARQL
+        templates: gold answers, gold evidence triples, popularity tag, hops,
+        answer type) and eval/qa.jsonl (those plus the text-only questions,
+        120 in total, each assigned to the dev or test split).
+Notes:  deterministic: the same graph and SEED always give identical files.
+        See eval/README.md for the record format and decisions.md (7b) for
+        the design and the manual review.
+"""
 import json
 import random
 import re
@@ -7,13 +22,19 @@ from pathlib import Path
 from rdflib import Graph, URIRef, RDF
 from rdflib.namespace import FOAF, DCTERMS
 
+# Random seed: the whole QA set is a deterministic function of the graph and
+# this seed (re-running gives byte-identical files).
 SEED = 42
+# Project folders and files.
 ROOT = Path(__file__).resolve().parent.parent
 KG_PATH = ROOT / "knowledge" / "cosmere_knowledge_graph.ttl"
 OUT_DIR = ROOT / "eval"
+# Share of each template's questions put in the dev split (the rest is test).
 DEV_FRACTION = 0.2
 MAX_LIST = 5                     # list answers longer than this are not asked
 
+# Namespaces and the SPARQL prefixes used by every template query; cp("x")
+# gives the URI of the ontology property cosmere:x.
 C = "http://example.org/cosmere/ontology#"
 S = "http://schema.org/"
 RES = "http://example.org/cosmere/resource/"
@@ -24,6 +45,8 @@ PREFIX foaf: <http://xmlns.com/foaf/0.1/>
 """
 cp = lambda local: URIRef(C + local)
 
+# The graph the questions are generated from, and the ONE random generator
+# every sampling step draws from (so the order of the steps matters).
 g = Graph()
 g.parse(str(KG_PATH), format="turtle")
 rng = random.Random(SEED)
@@ -280,15 +303,16 @@ items = []
 
 # --- 1-hop -----------------------------------------------------------------
 
-# Every t_* function below is one question template:
-# Input:  k - how many questions to produce.
-# Output: list of at most k question dicts (fewer if the graph has too few cases).
-# All of them use the global seeded rng, so their order in PLAN matters for the
-# exact questions sampled.
+# Every t_* function below is one question template (its own block gives its
+# input, output and rules). All of them use the global seeded rng, so their
+# order in PLAN matters for the exact questions sampled.
 
 # t_homeworld(k) - "What is the homeworld of X?"  (1 hop, single answer)
-# Notes: only safe characters with exactly one homeworld; stratified by answer
-#        so the questions are spread across worlds.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  only safe characters with exactly one homeworld; stratified by answer
+#         so the questions are spread across worlds.
 def t_homeworld(k):
     rows = q("SELECT ?c ?p WHERE { ?c a c:Character ; c:homeworld ?p }")
     cands = []
@@ -302,8 +326,11 @@ def t_homeworld(k):
 
 
 # t_introduced(k) - "In which book is X first introduced?"  (1 hop, single)
-# Notes: first spreads 3k candidates across different books, then keeps k
-#        balanced between head and non-head characters.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  first spreads 3k candidates across different books, then keeps k
+#         balanced between head and non-head characters.
 def t_introduced(k):
     rows = q("SELECT ?c ?b WHERE { ?c a c:Character ; c:introducedIn ?b }")
     cands = []
@@ -319,8 +346,11 @@ def t_introduced(k):
 
 # t_list_property(k, prop, template, text) - one generic list template, used for
 #        member_of, practices and parents  (1 hop, set answer)
-# Input:  k; prop - the cosmere: property local name (e.g. "memberOf");
+# Input:  k - how many questions to produce; prop - the cosmere: property
+#         local name (e.g. "memberOf");
 #         template - template name to record; text - question text with {name}.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
 # Notes:  asked only when the character has 1..MAX_LIST (5) values, so set-F1
 #         stays meaningful. Balanced by popularity.
 def t_list_property(k, prop, template, text):
@@ -335,8 +365,11 @@ def t_list_property(k, prop, template, text):
 
 
 # t_org_world(k) - "On which world is the organization 'O' based?"  (1 hop, single)
-# Notes: only organizations with exactly one world; stratified by answer.
-#        Popularity is "n/a" because the topic is not a character.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  only organizations with exactly one world; stratified by answer.
+#         Popularity is "n/a" because the topic is not a character.
 def t_org_world(k):
     rows = q("SELECT ?o ?w WHERE { ?o a c:Organization ; c:inWorld ?w }")
     cands = []
@@ -353,10 +386,13 @@ def t_org_world(k):
 
 # t_member_org_world(k) - "On which world is the organization that X belongs to
 #        based?"  (2 hops: character -> organization -> world, single answer)
-# Notes: asked only when ALL of the character's organizations are on the same
-#        world, so there is exactly one correct answer. Evidence holds every
-#        memberOf and inWorld triple on the path. Stratified by answer
-#        (over 3k candidates), then balanced by popularity.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  asked only when ALL of the character's organizations are on the same
+#         world, so there is exactly one correct answer. Evidence holds every
+#         memberOf and inWorld triple on the path. Stratified by answer
+#         (over 3k candidates), then balanced by popularity.
 def t_member_org_world(k):
     rows = q("SELECT ?c ?o ?w WHERE { ?c a c:Character ; c:memberOf ?o . ?o c:inWorld ?w }")
     cands = []
@@ -374,8 +410,11 @@ def t_member_org_world(k):
 
 # t_parent_introduced(k) - "In which book(s) were the parents of X first
 #        introduced?"  (2 hops: character -> parent -> book, set answer)
-# Notes: at most 2 different books; the answer is the set of all the parents'
-#        books. Balanced by popularity.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  at most 2 different books; the answer is the set of all the parents'
+#         books. Balanced by popularity.
 def t_parent_introduced(k):
     rows = q("SELECT ?c ?p ?b WHERE { ?c a c:Character ; c:hasParent ?p . ?p c:introducedIn ?b }")
     cands = []
@@ -392,10 +431,13 @@ def t_parent_introduced(k):
 
 # t_sibling_practice(k) - "What forms of Investiture do the siblings of X
 #        practice?"  (2 hops: character -> sibling -> investiture, set answer)
-# Notes: hasSibling is declared symmetric but stored in ONE direction only, so
-#        the query reads both directions (?fwd tells which), and the evidence
-#        records the triple in the direction it really exists in the graph.
-#        At most 4 answers. Balanced by popularity.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  hasSibling is declared symmetric but stored in ONE direction only, so
+#         the query reads both directions (?fwd tells which), and the evidence
+#         records the triple in the direction it really exists in the graph.
+#         At most 4 answers. Balanced by popularity.
 def t_sibling_practice(k):
     rows = q("""SELECT ?c ?s ?a ?fwd WHERE {
                   { ?c c:hasSibling ?s . BIND(true AS ?fwd) }
@@ -415,8 +457,11 @@ def t_sibling_practice(k):
 
 
 # t_grandparent(k) - "Who are the grandparents of X?"  (2 hops via hasParent, set)
-# Notes: at most 4 grandparents. Only 3 valid cases exist after the
-#        "Father" -> "Father Bin" linking fix (see decisions.md).
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  at most 4 grandparents. Only 3 valid cases exist after the
+#         "Father" -> "Father Bin" linking fix (see decisions.md).
 def t_grandparent(k):
     rows = q("SELECT ?c ?p ?gp WHERE { ?c a c:Character ; c:hasParent ?p . ?p c:hasParent ?gp }")
     cands = []
@@ -433,10 +478,13 @@ def t_grandparent(k):
 
 # t_quote_speaker_homeworld(k) - "What is the homeworld of the character who
 #        said: '...'?"  (2 hops: quote -> speaker -> homeworld, single answer)
-# Notes: the question shows the first 12 words of the quote, so a system must
-#        find the quote BY ITS TEXT; there is no name to match. The topic is the
-#        quote URI, and popularity is taken from the speaker. One quote per
-#        speaker (Kaladin has 4 quotes).
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  the question shows the first 12 words of the quote, so a system must
+#         find the quote BY ITS TEXT; there is no name to match. The topic is the
+#         quote URI, and popularity is taken from the speaker. One quote per
+#         speaker (Kaladin has 4 quotes).
 def t_quote_speaker_homeworld(k):
     rows = q("SELECT ?q ?t ?c ?p WHERE { ?q a c:Quote ; s:text ?t ; c:spokenBy ?c . ?c c:homeworld ?p }")
     cands, seen = [], set()
@@ -461,9 +509,12 @@ def t_quote_speaker_homeworld(k):
 
 # t_org_members_from(k) - "Which members of 'O' have P as their homeworld?"
 #        (intersection of two conditions, set answer)
-# Notes: only (organization, world) pairs with 2..MAX_LIST members, so the
-#        answer is a short list that is not trivially "all members". The topic
-#        has two entities [organization, world]; popularity is "n/a".
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  only (organization, world) pairs with 2..MAX_LIST members, so the
+#         answer is a short list that is not trivially "all members". The topic
+#         has two entities [organization, world]; popularity is "n/a".
 def t_org_members_from(k):
     rows = q("SELECT ?o ?p ?c WHERE { ?c a c:Character ; c:memberOf ?o ; c:homeworld ?p }")
     groups = defaultdict(set)
@@ -487,8 +538,11 @@ def t_org_members_from(k):
 
 # t_org_members_practice(k) - "Which members of 'O' have the Investiture 'A'?"
 #        (intersection of two conditions, set answer)
-# Notes: same rules as t_org_members_from, with practicesInvestiture instead
-#        of homeworld.
+# Input:  k - how many questions to produce.
+# Output: list of at most k question dicts (see make); fewer if the graph
+#         has too few valid cases.
+# Notes:  same rules as t_org_members_from, with practicesInvestiture instead
+#         of homeworld.
 def t_org_members_practice(k):
     rows = q("SELECT ?o ?a ?c WHERE { ?c a c:Character ; c:memberOf ?o ; c:practicesInvestiture ?a }")
     groups = defaultdict(set)

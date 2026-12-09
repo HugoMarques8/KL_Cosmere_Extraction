@@ -19,10 +19,19 @@ from pathlib import Path
 from rdflib import Graph, RDF, RDFS, OWL, URIRef
 from rdflib.namespace import DCTERMS
 
+# Namespace of every instance (A-Box resource) minted by lift_to_rdf.py; only
+# resources under it are checked, the ontology (T-Box) terms are not.
 RES = "http://example.org/cosmere/resource/"
+# The graph checked when no path is given on the command line.
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / "knowledge" / "cosmere_knowledge_graph.ttl"
 
 
+# short(uri)
+# Input:  uri - any URI (URIRef or string).
+# Output: str - the URI with a known namespace replaced by its prefix
+#         ("res:", "cosmere:", "schema:", "foaf:", "dcterms:", "rdf:"), or the
+#         full URI if no prefix matches.
+# Notes:  only for readable reports; never used to compare URIs.
 def short(uri) -> str:
     s = str(uri)
     for prefix, ns in (("res:", RES),
@@ -36,8 +45,14 @@ def short(uri) -> str:
     return s
 
 
+# subclasses_of(g, cls)
+# Input:  g - the graph; cls - a class URI.
+# Output: set of URIs - cls itself plus every class below it, following
+#         rdfs:subClassOf transitively (e.g. InvestitureConcept also gives
+#         MagicSystem and InvestitureAbility).
+# Notes:  needed so that an instance of a subclass is accepted where the
+#         property's domain or range names the superclass.
 def subclasses_of(g: Graph, cls) -> set:
-    """cls plus every class below it (transitive rdfs:subClassOf)."""
     result, frontier = {cls}, [cls]
     while frontier:
         for sub in g.subjects(RDFS.subClassOf, frontier.pop()):
@@ -47,10 +62,31 @@ def subclasses_of(g: Graph, cls) -> set:
     return result
 
 
+# has_type_in(g, node, classes)
+# Input:  g - the graph; node - a resource; classes - a set of class URIs.
+# Output: bool - True if node has at least one rdf:type in classes.
 def has_type_in(g: Graph, node, classes: set) -> bool:
     return any(t in classes for t in g.objects(node, RDF.type))
 
 
+# validate(g)
+# Input:  g - the knowledge graph to check.
+# Output: dict with
+#         "triples", "resources"     - graph size (resources = typed A-Box subjects);
+#         "dangling_references"      - uses of resource URIs as objects that
+#                                      are never typed (links to nothing), and
+#                                      "dangling_examples", the 10 most used;
+#         "untyped_subjects"         - resources described but never typed;
+#         "domain_range_violations"  - total violations of the declared
+#                                      rdfs:domain / rdfs:range of every
+#                                      owl:ObjectProperty, with per-property
+#                                      counts and examples in "violations_by_property";
+#         "instances_per_class", "triples_per_predicate" - counts;
+#         "description_coverage"     - per class, "with description / total".
+# Notes:  a closed-world check (missing types are errors), unlike OWL's
+#         open-world semantics, where a range would instead INFER the type.
+#         That is intentional: here a missing type means the lifting failed
+#         to link a value to a real entity. Only resources under RES are checked.
 def validate(g: Graph) -> dict:
     is_res = lambda n: isinstance(n, URIRef) and str(n).startswith(RES)
     typed = {s for s in g.subjects(RDF.type, None) if is_res(s)}
@@ -103,6 +139,11 @@ def validate(g: Graph) -> dict:
     }
 
 
+# print_report(r)
+# Input:  r - the dict returned by validate().
+# Output: none; prints the checks with OK/FAIL marks, up to 10 dangling
+#         examples, the violations per property, then the class and
+#         predicate tables with description coverage.
 def print_report(r: dict) -> None:
     ok = lambda n: "OK " if n == 0 else "FAIL"
     print(f"Triples:   {r['triples']}")
@@ -122,6 +163,10 @@ def print_report(r: dict) -> None:
         print(f"  {p:40} {n:6}")
 
 
+# Command line: optional graph path (default DEFAULT_PATH) and optional
+# --json <file> to also save the report (used for reports/kg_validation/).
+# The exit code is 1 when the graph fails (dangling references or
+# domain/range violations), 0 otherwise.
 if __name__ == "__main__":
     args = sys.argv[1:]
     json_out = None

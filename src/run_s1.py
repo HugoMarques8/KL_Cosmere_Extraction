@@ -23,6 +23,8 @@ from retrieve_kg import load_retriever
 from run_b0 import load_questions
 from run_b1 import SYSTEM_PROMPT_B1
 
+# Project folders and files (paths are built from this file's location, so
+# the script works from any working directory).
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 

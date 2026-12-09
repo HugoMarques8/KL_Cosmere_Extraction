@@ -15,9 +15,12 @@ from pathlib import Path
 from rdflib import Graph, URIRef, OWL, RDF, RDFS
 from rdflib.namespace import DCTERMS, FOAF
 
+# Project folders and files (paths are built from this file's location, so
+# the script works from any working directory).
 ROOT = Path(__file__).resolve().parent.parent
 KG_PATH = ROOT / "knowledge" / "cosmere_knowledge_graph.ttl"
 QA_PATH = ROOT / "eval" / "qa.jsonl"
+# schema.org namespace (schema:name, schema:text, schema:alternateName...).
 S = "http://schema.org/"
 
 # Predicates whose values are names of the subject. Biographies and other long
