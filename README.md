@@ -42,7 +42,7 @@ Test split, 95 questions, strict scoring. The 25 dev questions were used only fo
 **Caveats:**
 - **Home advantage.** The KG questions were generated from the same graph S1 retrieves from.
 - **Easy linking.** The questions use the graph's exact names, so entity linking is easy here.
-- **Small groups.** Some groups are small; uncertainty estimates are still to come.
+- **Small sample.** With 95 test questions the 95% bootstrap intervals are wide (S1 overall 0.63–0.80), but every gap between systems claimed above holds (p < 0.001). Gold linking's +0.014 does not (p = 0.26). The popularity tail (6 questions) is too small to support claims. See `python src/bootstrap.py`.
 
 All decisions, numbers, corrections and limitations are logged in [`decisions.md`](decisions.md).
 
@@ -56,7 +56,7 @@ Kaggle CSVs ──lift_to_rdf.py──▶ knowledge graph (.ttl) ──validate_
                                        ├──build_qa.py──▶ eval/qa.jsonl (120 questions, dev/test)
                                        │
          question ─┬─▶ B0: Llama alone ────────────────────────────────────┐
-                   ├─▶ B1: BM25 over descriptions (retrieve_text.py) ─▶ Llama ├─▶ results/ ──evaluate.py──▶ reports/ ──compare.py──▶ table
+                   ├─▶ B1: BM25 over descriptions (retrieve_text.py) ─▶ Llama ├─▶ results/ ──evaluate.py──▶ reports/ ──compare.py / bootstrap.py──▶ tables
                    └─▶ S1: link entities ─▶ SPARQL 2-hop ─▶ facts ─▶ Llama ─┘
                           (link_entities.py)  (retrieve_kg.py)
 ```
@@ -222,6 +222,9 @@ python src/run_s1.py --n 60 --split all --gold-entities
 python src/evaluate.py results/s1-v1-n60_llama3.1-8b/s1-v1-n60_llama3.1-8b.jsonl --split test --show-errors 10
 python src/compare.py --split test
 
+# 9. Uncertainty: bootstrap CIs, paired system tests, group contrasts (no Ollama needed)
+python src/bootstrap.py --split test
+
 # Tests (no Ollama needed)
 python tests/test_evaluate.py
 python tests/test_retrieve_text.py
@@ -253,12 +256,14 @@ python tests/test_retrieve_kg.py
 │   ├── retrieve_kg.py       # S1 retrieval: SPARQL 2 hops, ranking, facts as sentences
 │   ├── run_s1.py            # S1: KG-RAG (+ --gold-entities variant)
 │   ├── evaluate.py          # scoring, grounding metrics, group tables
-│   └── compare.py           # all systems side by side
+│   ├── compare.py           # all systems side by side
+│   └── bootstrap.py         # bootstrap CIs and paired significance tests
 ├── tests/                   # checks for scoring, BM25 and graph retrieval (hand-made data)
 ├── eval/                    # qa.jsonl (120), qa_kg.jsonl (100), qa_text.jsonl (20), README.md
 ├── results/<run>/           # raw answers <run>.jsonl + per-question scores <run>.<split>.scored.jsonl
 ├── reports/<run>/           # summary tables eval_<run>_<split>.json
 ├── reports/kg_validation/   # graph integrity reports
+├── reports/bootstrap/       # uncertainty analysis bootstrap_<split>_<mode>.json
 ├── decisions.md             # design decisions, numbers, corrections, limitations
 └── requirements.txt
 ```
@@ -272,7 +277,7 @@ A **run** is named `<system>-<prompt version>[-<setting>]_<model>`, e.g. `b1-v1-
 - [x] Knowledge graph: lifting, entity linking, integrity validation (0 dangling, 0 violations)
 - [x] Evaluation set: 120 questions, dev/test, manual review of dev
 - [x] Scoring with grounding metrics; B0, B1 and S1 tuned on dev and run on test
-- [ ] Uncertainty: bootstrap confidence intervals and repeated runs
+- [x] Uncertainty: bootstrap confidence intervals and paired tests (`bootstrap.py`)
 - [ ] Error analysis write-up and final report (IJCAI format, due 2026-12-12)
 - [ ] Optional: **S2**, a hybrid of graph facts and text passages; dense retrieval
 - [ ] Not lifted from the dataset: shards, metals, Radiant orders, artifacts

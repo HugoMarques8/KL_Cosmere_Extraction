@@ -389,6 +389,61 @@ With the mixed groups, B1 seems to find 1-hop easier and S1 seems to find 2-hop 
 
 **Caveat:** on KG questions the popularity groups are small (tail n = 6), and 17 intersection questions have no single topic and so no popularity tag. Popularity differences there are suggestive only; the uncertainty analysis (bootstrap) should come before any claim.
 
+## 7g. Uncertainty analysis: bootstrap over questions (2026-12-13)
+
+**Method (`src/bootstrap.py`; output in `reports/bootstrap/bootstrap_<split>_<mode>.json`):**
+- Uses the saved per-question scores only, so no new LLM runs. Test split, strict, B = 10,000 resamples, seed 0.
+- **Score intervals:** 95% percentile CIs, one per system and row of the comparison table.
+- **Paired system tests:** the same resampled questions are used for both systems. This gives a CI for the difference and a two-sided bootstrap p-value (2 × the share of resamples on the far side of 0; resolution 1/B, so "< 0.0001").
+- **Group contrasts within one system** (e.g. 1-hop vs 2-hop): the two disjoint groups are resampled independently. KG questions only.
+- **Small groups:** groups with n < 10 are flagged. With scores all 0 or all 1, the interval collapses to zero width, which is false certainty.
+
+**Score CIs (strict, test):**
+
+| | B0 | B1 | S1 | S1 gold |
+|---|---|---|---|---|
+| overall (95) | 0.070 [0.03, 0.12] | 0.330 [0.24, 0.42] | 0.718 [0.63, 0.80] | 0.732 [0.64, 0.81] |
+| KG (79) | 0.072 [0.03, 0.13] | 0.245 [0.16, 0.34] | 0.851 [0.78, 0.92] | 0.855 [0.78, 0.92] |
+| text-only (16) | 0.062 [0.00, 0.19] | 0.750 [0.50, 0.94] | 0.062 [0.00, 0.19] | 0.125 [0.00, 0.31] |
+
+**Paired differences (overall unless noted):**
+
+| Comparison | Difference | 95% CI | p |
+|---|---|---|---|
+| S1 − B1 | +0.389 | [+0.25, +0.52] | < 0.0001 |
+| S1 − B1 (KG questions) | +0.607 | [+0.50, +0.71] | < 0.0001 |
+| B1 − S1 (text-only) | +0.688 | [+0.44, +0.88] | < 0.0001 |
+| S1 − B0 | +0.648 | [+0.55, +0.74] | < 0.0001 |
+| B1 − B0 | +0.260 | [+0.17, +0.35] | < 0.0001 |
+| B1 − B0 (KG, head only) | +0.089 | [−0.07, +0.24] | 0.27 |
+| S1 gold − S1 | +0.014 | [0.00, +0.04] | 0.26 |
+
+**Group contrasts on KG questions:**
+
+| Contrast | B0 | B1 | S1 |
+|---|---|---|---|
+| 1-hop − 2-hop | −0.091, p = 0.075 | −0.061, p = 0.51 | **+0.193 [+0.06, +0.33], p = 0.005** |
+| single − set | +0.076, p = 0.17 | +0.176, p = 0.059 | **+0.165 [+0.04, +0.29], p = 0.012** |
+| head − torso | +0.117, p = 0.087 | −0.050, p = 0.68 | −0.016, p = 0.83 |
+| head − tail (tail n = 6) | flagged: not reliable | flagged | flagged |
+
+**What survives:**
+1. **System gaps.** Every system ordering claimed in §7d/§7e is significant (p < 0.0001): S1 > B1 > B0 overall and on KG questions, and B1 > S1 on text-only questions. These claims stand.
+2. **Linking is not the bottleneck.** Gold linking's +0.014 is not significant (p = 0.26). The claim is "perfect linking brings no measurable gain", not "a small gain".
+3. **S1's harder questions are really harder.** S1 drops on 2-hop (p = 0.005) and on set answers (p = 0.012). This agrees with the error analysis: chaining failures and over-listing.
+4. **B0's "2-hop > 1-hop" is not significant** (p = 0.075). That fits the default-guess artefact explanation (§7f) and is not a real effect.
+5. **Popularity:**
+   - No significant head-vs-torso effect for any system. B0 comes closest (p = 0.087), in the expected direction: memory works better for popular entities.
+   - B1 does *not* beat B0 significantly on head entities (p = 0.27), but it does on torso (+0.256, p = 0.001). On popular entities the model's own memory partly makes up for missing retrieval. This is suggestive, since the groups are small.
+   - The tail group (n = 6) supports no claim.
+
+**Limits of this analysis:**
+- It measures sampling variance over *questions* only. LLM run-to-run variance is not included: repeated runs were not done; the B0 spot check gave 5/6 identical answers (§7c).
+- Percentile intervals are optimistic for small n.
+- The questions are not independent: several come from the same template. Some intervals are therefore probably too narrow. A template-level (cluster) bootstrap would be the stricter version, left as future work.
+
+---
+
 ## 8. Known limitations (to report honestly)
 
 - Some organizations may still be duplicates: `Skybreaker` vs `Order of Skybreakers`; Radiant orders folded into `Knights Radiant` without recording which order.
