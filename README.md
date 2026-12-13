@@ -264,6 +264,7 @@ python tests/test_retrieve_kg.py
 ├── reports/<run>/           # summary tables eval_<run>_<split>.json
 ├── reports/kg_validation/   # graph integrity reports
 ├── reports/bootstrap/       # uncertainty analysis bootstrap_<split>_<mode>.json
+├── report/                  # final paper (IJCAI-27): paper.tex, references.bib, paper.pdf
 ├── decisions.md             # design decisions, numbers, corrections, limitations
 └── requirements.txt
 ```

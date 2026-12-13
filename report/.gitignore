@@ -1,0 +1,6 @@
+# LaTeX build files (paper.pdf is kept)
+*.aux
+*.log
+*.bbl
+*.blg
+*.out

@@ -1,0 +1,349 @@
+%% paper.tex -- final report, Knowledge and Language 2026/27 (IJCAI-27 format).
+%% Build: pdflatex paper && bibtex paper && pdflatex paper && pdflatex paper
+%% Every number in this paper comes from reports/ (see decisions.md for the
+%% source of each one); regenerate them with the commands in README.md.
+
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+\usepackage{ijcai27}
+
+\usepackage{times}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\urlstyle{same}
+% Lets lines with long unbreakable \texttt names stretch instead of overflowing.
+\setlength{\emergencystretch}{1.5em}
+
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.1)
+}
+
+% Short names used throughout.
+\newcommand{\Bzero}{\textsc{B0}}
+\newcommand{\Bone}{\textsc{B1}}
+\newcommand{\Sone}{\textsc{S1}}
+\newcommand{\fact}[3]{\textit{#1} --- #2 --- \textit{#3}}
+
+\title{Graph or Text? Grounding a Small LLM in a Knowledge Graph\\Lifted from a Fan-Wiki Dataset}
+
+\author{
+    Hugo Marques
+    \affiliations
+    Department of Informatics Engineering, University of Coimbra, Portugal
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We lift a noisy, scraped tabular dataset about Brandon Sanderson's \emph{Cosmere} into an RDF/OWL knowledge graph (22,579 triples, 2,652 typed resources) and use it to ground question answering with a small local LLM (Llama~3.1~8B). Cleaning and entity resolution take most of the lifting effort and reduce dangling references from 1,969 to 0. On a 120-question benchmark with gold evidence we compare three systems: the LLM alone, BM25 retrieval over entity descriptions, and KG-RAG, which links entities, retrieves a two-hop neighbourhood by SPARQL and gives the facts to the model as short sentences. On held-out questions, KG-RAG reaches a strict score of 0.72 against 0.33 for text retrieval and 0.07 for the closed-book model, and lowers the share of wrong answers from 86\% to 7\%; all gaps are significant under a paired bootstrap. Text retrieval remains clearly better on facts that exist only in biographies (0.75 vs 0.06). With evidence recall at 0.99, the remaining KG-RAG errors come from the reader: it fails to chain two facts and to intersect lists.
+\end{abstract}
+
+%=======================================================================
+\section{Introduction}
+%=======================================================================
+
+Much useful data lives in spreadsheets and CSV files whose meaning is carried by informal column headers. Lifting such data to RDF gives it explicit semantics and makes it queryable with SPARQL~\cite{fiorelli2021lifting}. However, a knowledge graph (KG) only pays off if something uses it. Large language models (LLMs), in turn, are fluent but \emph{hallucinate}, especially about long-tail entities that are rare in their training data~\cite{mallen2023trust}. Grounding the model in retrieved evidence is the standard remedy~\cite{lewis2020rag}, and KGs are an attractive source of evidence because each fact is explicit, typed and traceable~\cite{agrawal2024can,pan2024unifying}.
+
+This project connects the two sides. We take a public dataset scraped from a fan wiki about the \emph{Cosmere}, the shared universe of Brandon Sanderson's novels~\cite{cosmere2025kaggle}. It has 19 CSV tables covering 2,108 characters and their worlds, books, organizations and magic systems, but it is noisy: inconsistent titles, wiki markup, several entities glued into one cell. We lift it to an RDF/OWL graph and ask one question:
+
+\begin{quote}
+\emph{Does retrieving facts from the lifted graph help a small LLM answer questions more than retrieving text, and where does each fail?}
+\end{quote}
+
+The domain suits the question. It is popular enough that the model knows some famous facts, but most of its 2,108 characters are long-tail. Many facts exist only in the graph's links (who belongs to which organization), while others exist only in free-text biographies (who killed whom).
+
+\paragraph{Contributions.}
+(1)~A cleaned RDF/OWL graph of the Cosmere, built by a Python lifting pipeline with per-type entity resolution and automatic integrity validation.
+(2)~A 120-question benchmark with exact gold answers, gold evidence triples, hop counts, answer types and popularity tags. It includes 20 hand-written questions whose answers exist only in text, to balance the benchmark's tilt towards the KG.
+(3)~A controlled comparison of a closed-book LLM (\Bzero), BM25 text retrieval (\Bone) and KG retrieval (\Sone). All three use the same model, prompt and decoding, so they differ only in the context they are given. We report grounding metrics, a perfect-linking ablation, sensitivity to the retrieval budget, paired-bootstrap significance tests and an error analysis.
+
+%=======================================================================
+\section{Related Work}
+%=======================================================================
+
+\paragraph{Lifting tabular data to RDF.}
+Fiorelli and Stellato~\shortcite{fiorelli2021lifting} survey tools that lift tabular data to RDF, from template systems such as Sheet2RDF and RDF123 to declarative mapping languages. They stress that preprocessing (cleaning, splitting, normalising values) is often unavoidable. Declarative languages such as RML~\cite{dimou2014rml}, run by engines such as Morph-KGC~\cite{arenas2024morph}, make mappings reusable and standards-based. However, they join sources only on equal values, so any fuzzy entity resolution must be pushed into external functions. Scrocca et al.~\shortcite{scrocca2024not} argue for a more flexible route: data is first flattened into intermediate data frames and then mapped with templates, which lowers the barrier for non-experts and runs faster than standard RML processors. Our project started from these two papers (our literature review) and follows the second's intermediate-data-frame approach (Section~\ref{sec:lifting}).
+
+\paragraph{Grounding LLMs in knowledge graphs.}
+Retrieval-augmented generation (RAG) conditions a generator on retrieved passages~\cite{lewis2020rag}. Mallen et al.~\shortcite{mallen2023trust} show that parametric memory degrades sharply for less popular entities, and that retrieval helps most there. This motivates our popularity split. Agrawal et al.~\shortcite{agrawal2024can} survey how KGs reduce hallucination: by injecting knowledge at inference time, during training, and when validating the output. Pan et al.~\shortcite{pan2024unifying} place KG-augmented inference within a broader roadmap for combining LLMs and KGs. Recent graph retrievers differ in how they select evidence. G-Retriever~\cite{he2024gretriever} retrieves a subgraph with a prize-collecting Steiner tree and encodes it with a GNN. Think-on-Graph~\cite{sun2024tog} lets the LLM explore the graph step by step. Graph-Constrained Reasoning~\cite{luo2025gcr} constrains decoding to paths that exist in the KG, so that every reasoning step is faithful. Microsoft's GraphRAG~\cite{edge2024graphrag} builds a graph \emph{from} text for summarization.
+
+\paragraph{Gap.}
+These methods are mostly evaluated on large curated KGs such as Freebase and Wikidata, with benchmarks built for them. They assume a clean graph, and they compare against text retrieval only indirectly. Our setting is the opposite: a KG that we lift ourselves from noisy scraped tables, a small local model, and a benchmark that also holds text-only questions. We therefore deliberately use the simplest graph retriever (deterministic SPARQL traversal plus verbalization), which isolates the value of the \emph{graph structure} itself. We then measure what it adds over text from the same source, under one shared reader.
+
+%=======================================================================
+\section{Data and Approach}
+%=======================================================================
+
+\subsection{Source data}
+The Kaggle dataset~\cite{cosmere2025kaggle} has 19 tables. We lift the eight that describe entities and their relations: planets and star systems, books, characters, the connection graph, organizations, magic systems, the Investiture glossary, and quotes. Text coverage is uneven. Only 837 of 2,108 characters (40\%) have a biography, and only 6 of 51 planets have a description. Several central characters (e.g.\ Kaladin, Vin, Kelsier) have none. Their relations, however, are present in the tables.
+
+\subsection{Lifting to RDF}
+\label{sec:lifting}
+
+\paragraph{Ontology.}
+We define nine classes and reuse standard vocabularies where they fit. \texttt{cosmere:Character} is a subclass of \texttt{foaf:Person}; \texttt{Planet} and \texttt{StarSystem} are subclasses of \texttt{schema:Place}; we also use \texttt{schema:Book}, \texttt{schema:Organization} and \texttt{schema:Quotation}; and \texttt{MagicSystem} and \texttt{InvestitureAbility} are subclasses of \texttt{InvestitureConcept}. There are 16 object properties, each with an explicit \texttt{rdfs:domain}, \texttt{rdfs:range} and \texttt{rdfs:label}. Examples are \texttt{homeworld}, \texttt{memberOf}, \texttt{practicesInvestiture}, \texttt{hasParent}, \texttt{spokenBy} and \texttt{inWorld}. \texttt{hasSibling} and \texttt{hasRelative} are declared \texttt{owl:SymmetricProperty}. Time qualifiers in the source (``formerly'') become separate properties (\texttt{formerMemberOf}) instead of being discarded. Descriptions use \texttt{dcterms:description} and aliases use \texttt{schema:alternateName}.
+
+\paragraph{Cleaning and entity resolution.}
+Most of the effort went here. The source has Spanish translations inside titles (\emph{The Way of Kings (El camino de los reyes)}), the same book under different names (\emph{The Well of Ascension} vs.\ \emph{Mistborn: The Well of Ascension}), wiki markup (\texttt{Roshar|nation=Alethkar}), values doubled by the scraper, several organizations glued into one cell, and non-places in place columns (``Unknown'', ``Cognitive Realm''). We therefore use one resolver and one registry per entity type:
+\begin{itemize}
+\item books are matched on a normalized title key;
+\item planets on a cleaned name and an alias table;
+\item organizations are split against the curated organization list;
+\item characters are resolved by exact name, then without parentheses, then by the longest known prefix, then by a \emph{unique} extension (\emph{Dalinar} $\rightarrow$ \emph{Dalinar Kholin}).
+\end{itemize}
+Unresolved values are skipped, never minted, so no link points to an untyped node. Of 656 family mentions, 601 (92\%) are linked; the rest are descriptive (``mother'') or ambiguous.
+
+\paragraph{Why not RML.}
+Our proposal planned declarative mappings with RML. We kept hand-written Python (pandas and rdflib~\cite{rdflib}) instead. The reason is that the hard part is stateful resolution across files, where a single cell may produce zero, one or several entities and the choice of class or property depends on the value. RML could express this only through external Python functions. Following Scrocca et al.~\shortcite{scrocca2024not}, the cleaning works on intermediate data frames, and the mapping knowledge is kept as explicit alias and schema tables. The cost is lower reusability for other datasets.
+
+\paragraph{Validation.}
+A validator checks for dangling references, domain/range violations and untyped subjects. The first, naive lifting had 1,969 dangling references and 329 domain/range violations. The final graph has \textbf{0 and 0}, with 22,579 triples and 2,652 typed resources. Structural checks are necessary but not sufficient. While building the benchmark, a grandparent question returned \emph{Father Bin}, a priest from another world: the unique-extension rule had resolved the placeholder ``Father'' to the only character whose name starts with it. The triple was type-correct, so no structural check could flag it. An audit of all 47 unique-extension links found this single error, which we fixed. The benchmark thus doubled as a semantic check of the graph.
+
+\subsection{Benchmark}
+Questions are generated from the graph with 13 SPARQL templates, so gold answers are exact and come with their supporting triples (2.4 per question on average). Six templates are 1-hop (homeworld, book of first appearance, organizations, Investiture, parents, an organization's world). Seven are 2-hop (the world of a character's organization, the books in which their parents appear, siblings' Investiture, grandparents, the homeworld of a quote's speaker, and two intersection types such as ``Which members of \emph{X} have \emph{Y} as their homeworld?''). Several design choices keep the benchmark honest:
+\begin{itemize}
+\item Answers are stratified, so that ``always answer Roshar'' (the homeworld of 54\% of characters) does not score.
+\item Placeholder and ambiguous names are excluded.
+\item Gold lists are capped at five items, and aliases are accepted.
+\item Each question gets a popularity tag from the graph degree of its topic: \emph{head} is the top 10\%, \emph{tail} the bottom 50\%.
+\item To balance the tilt towards the KG, 20 more questions were written by hand from biographies about facts \emph{absent} from the graph (spouses, bonded spren, killers, occupations). An automatic check confirms that none of them has a direct KG edge between topic and answer.
+\end{itemize}
+The resulting 120 questions are split into 25 dev and 95 test, stratified by template. The test split has 79 KG and 16 text-only questions. All tuning was done on dev. A manual check of the 25 dev questions by the author found no incorrect gold answers.
+
+\subsection{Systems}
+All systems use the same reader, Llama~3.1~8B~\cite{grattafiori2024llama3}, served locally by Ollama~\cite{ollama}. They also share decoding settings and one answer-format instruction: one answer, or a ``;''-separated list when several are asked, or ``unknown''. \Bone\ and \Sone\ share the same system prompt, which adds: ``Use ONLY the information in the context given with the question. If the context does not contain the answer, answer unknown.'' The systems therefore differ \emph{only} in their context (Figure~\ref{fig:pipeline}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 4mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=5mm},
+  arr/.style={-{Stealth[length=1.6mm]}}]
+  \node[box] (q) {question};
+  \node[box, right=of q, yshift=9mm] (b0) {no context};
+  \node[box, right=of q] (bm) {BM25 over 1,036\\descriptions (top 10)};
+  \node[box, right=of q, yshift=-11mm] (el) {entity linking};
+  \node[box, right=of el] (sp) {SPARQL 2-hop\\+ ranking (60)};
+  \node[box, right=of sp, xshift=-1mm] (vb) {facts as\\sentences};
+  \node[box, right=of bm, xshift=14mm, fill=gray!12] (llm) {Llama 3.1 8B\\(same prompt)};
+  \draw[arr] (q) |- (b0); \draw[arr] (q) -- (bm); \draw[arr] (q) |- (el);
+  \draw[arr] (el) -- (sp); \draw[arr] (sp) -- (vb);
+  \draw[arr] (b0) -| (llm) node[pos=0.25, above]{\Bzero};
+  \draw[arr] (bm) -- (llm) node[midway, above]{\Bone};
+  \draw[arr] (vb) -- (llm) node[midway, left]{\Sone};
+  \node[box, below=6mm of el, xshift=10mm, dashed] (kg) {knowledge graph (22,579 triples)};
+  \draw[arr, dashed] (kg) -- (el); \draw[arr, dashed] (kg) -- (sp);
+\end{tikzpicture}
+\caption{The three systems share the reader and the prompt; only the context differs. \Bone's corpus consists of the graph's \texttt{dcterms:description} literals; \Sone\ uses only object-property links.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{\Bzero: closed book.} The question alone. This measures what the model remembers.
+
+\paragraph{\Bone: text retrieval.} BM25~\cite{robertson2009bm25} ($k_1{=}1.5$, $b{=}0.75$) over one document per entity description (1,036 documents, median 41 words). Each document is prefixed with ``\emph{Name} (\emph{Type}):'' because many descriptions never repeat their own name. The question is the query, and the top $k$ documents form the context. \Bone\ sees no graph links. It therefore uses the same source as \Sone, but without the structure.
+
+\paragraph{\Sone: KG retrieval.} Four steps:
+\begin{enumerate}
+\item \emph{Linking.} A greedy longest match of capitalized spans against all names, titles and aliases in the graph. Single words from the ontology's own vocabulary (``Investiture'') are skipped. Quotes are fuzzy-matched, with prefix matching for truncated quotes.
+\item \emph{Retrieval.} Prepared SPARQL queries with the entity bound collect hop~1 (all links in and out of each linked entity) and hop~2 (the outgoing links of every neighbour). Hop~2 is outgoing only because hubs are huge: Roshar is the homeworld of 1,126 characters.
+\item \emph{Ranking.} Facts are ordered lexicographically: first facts on a path between two linked entities (needed for intersections), then facts whose relation the question mentions (a stem match on \texttt{rdfs:label}), then hop~1 before hop~2. The top $n$ facts are kept.
+\item \emph{Verbalization.} Each fact becomes a sentence such as ``\fact{Gyundok}{member of}{Institute of Mechanical Solutions}.''. The sentences are grouped by subject, and symmetric properties are written in both directions, because the graph stores them only once.
+\end{enumerate}
+We chose deterministic traversal over LLM-written SPARQL: with an 8B model, failures would then measure query syntax rather than the graph. We also chose it over embedding search, which misses second-hop facts that do not mention the question's entity. A \emph{gold-linking} variant starts from the gold topic entities, which separates linking errors from the rest of the pipeline.
+
+%=======================================================================
+\section{Implementation}
+%=======================================================================
+
+Everything is Python~3.13 with pandas, rdflib~7.2 and numpy. The model is \texttt{llama3.1:8b} (Q4 quantization) on Ollama~0.24, running on a laptop RTX~5060 with 8\,GB of VRAM. Decoding uses temperature~0, seed~42, a context window of 8,192 tokens and at most 128 output tokens. One system answers all 120 questions in about two minutes or less. The pipeline is a chain of scripts:
+\begin{itemize}
+\item download, lifting and validation;
+\item benchmark generation (deterministic, seed~42);
+\item one runner per system, which saves the raw answer, the retrieved items and the full context per question;
+\item one scorer shared by all systems;
+\item comparison and bootstrap scripts.
+\end{itemize}
+The scorer and both retrievers are covered by unit tests on small hand-made inputs. All raw outputs are kept, so every number can be recomputed without re-querying the model. The code, the graph, the benchmark, all raw outputs and the decision log are in the project repository.
+
+\paragraph{Metrics.} For single-answer questions we use exact match on the first predicted item, after normalization and alias matching. For list questions we use set F1 with one-to-one matching. \emph{Strict} is the headline score. \emph{Lenient} also accepts whole-word containment and first names; surnames are never accepted, since ``Kholin'' matches half a family. We separate \emph{abstentions} (``unknown'') from \emph{wrong} answers, and use the latter as the hallucination rate. For the retrieval systems we also measure four quantities:
+\begin{itemize}
+\item \emph{answer in context:} the share of gold answers that appear in the context;
+\item \emph{reader} vs.\ \emph{retrieval errors:} a wrong answer although the gold answer was in the context, vs.\ one where it was not;
+\item \emph{unsupported:} an answer with nothing from the context;
+\item \emph{evidence recall} (\Sone\ only): the share of gold triples in the context.
+\end{itemize}
+Text-only questions are all 1-hop with a single answer. Hop, answer-type and popularity groups are therefore reported on KG questions only; otherwise they would reflect the answer's source rather than question difficulty.
+
+\paragraph{Uncertainty.} We resample the test questions 10,000 times (seed~0) to obtain 95\% percentile intervals~\cite{efron1993bootstrap}. Systems are compared with a \emph{paired} bootstrap~\cite{koehn2004significance}, in which each resample draws the same questions for both systems. We report two-sided $p$-values. Groups with fewer than 10 questions are flagged as unreliable.
+
+%=======================================================================
+\section{Experiments}
+%=======================================================================
+
+\subsection{Tuning on dev}
+\Bzero's prompt was revised once: the first version made the model list several guesses for almost every question. \Bone's $k$ and \Sone's fact budget $n$ were chosen on dev (Table~\ref{tab:tuning}). For \Bone, more context first helps and then hurts. At $k{=}20$ the answer is in the context more often (0.43 vs.\ 0.39), but reader errors double and the score falls from 0.36 to 0.24: the answer is buried in noise. \Sone\ is flat across $n$, since every dev gold fact is already retrieved at $n{=}30$. $n{=}10$ is nominally best overall, but its lead comes from one text-only question. We froze $n{=}60$, the smallest setting with the best dev score on KG questions (tied with $n{=}100$), which leaves room for test's larger hubs.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{\Bone: top-$k$ documents}\\
+$k$ & 3 & 5 & \textbf{10} & 20 \\
+dev score & 0.240 & 0.267 & \textbf{0.360} & 0.240 \\
+answer in context & 0.28 & 0.34 & 0.39 & 0.43 \\
+reader errors & 0.04 & 0.08 & 0.08 & 0.16 \\
+\midrule
+\multicolumn{5}{@{}l}{\Sone: top-$n$ facts}\\
+$n$ & 10 & 30 & \textbf{60} & 100 \\
+dev score & 0.833 & 0.810 & 0.819 & 0.819 \\
+dev score, KG questions & 0.944 & 0.964 & \textbf{0.975} & 0.975 \\
+evidence recall & 0.98 & 1.00 & 1.00 & 1.00 \\
+\bottomrule
+\end{tabular}
+\caption{Sensitivity to the retrieval budget on dev (25 questions; strict). Bold: frozen setting.}
+\label{tab:tuning}
+\end{table}
+
+\subsection{Main results}
+Table~\ref{tab:main} shows the test results. \Sone\ is best overall (0.718) and on KG questions (0.851). Text retrieval more than quadruples the closed-book score (0.070 $\rightarrow$ 0.330). All three orderings are significant: \Sone{}$-$\Bone{} $= +0.39$ [+0.25, +0.52], \Sone{}$-$\Bzero{} $= +0.65$ [+0.55, +0.74] and \Bone{}$-$\Bzero{} $= +0.26$ [+0.17, +0.35], all with $p < 10^{-4}$. On text-only questions the order reverses: \Bone\ beats \Sone\ by +0.69 [+0.44, +0.88] ($p < 10^{-4}$). Strict and lenient scores differ only for \Bone\ (0.330 vs.\ 0.351). Its correct but wordy answers (``Farmer from Duladel'' for \emph{farmer}) fail exact match.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+System & Overall (95) & KG questions (79) & Text-only (16) & Lenient overall & Abstained & Wrong \\
+\midrule
+\Bzero\ closed book           & 0.070 {\scriptsize[0.03, 0.12]} & 0.072 {\scriptsize[0.03, 0.13]} & 0.062 {\scriptsize[0.00, 0.19]} & 0.070 & 0.05 & 0.86 \\
+\Bone\ BM25 text, $k{=}10$     & 0.330 {\scriptsize[0.24, 0.42]} & 0.245 {\scriptsize[0.16, 0.34]} & \textbf{0.750} {\scriptsize[0.50, 0.94]} & 0.351 & 0.45 & 0.17 \\
+\Sone\ KG-RAG, $n{=}60$        & \textbf{0.718} {\scriptsize[0.63, 0.80]} & \textbf{0.851} {\scriptsize[0.78, 0.92]} & 0.062 {\scriptsize[0.00, 0.19]} & 0.718 & 0.15 & \textbf{0.07} \\
+\midrule
+\Sone\ with gold linking       & 0.732 {\scriptsize[0.64, 0.81]} & 0.855 {\scriptsize[0.78, 0.92]} & 0.125 {\scriptsize[0.00, 0.31]} & 0.732 & 0.14 & 0.07 \\
+\bottomrule
+\end{tabular}
+\caption{Test results (strict score with 95\% bootstrap intervals; the last three columns over all 95 questions). ``Wrong'' = an answer with no correct item, i.e.\ a hallucination; abstentions are counted separately.}
+\label{tab:main}
+\end{table*}
+
+\paragraph{Hallucination.} Without context, the model almost never abstains (5\%) even though the prompt allows ``unknown'', and 86\% of its answers are wrong. It falls back on defaults: \emph{Nalthis} for 7 of the 8 homeworld questions, and \emph{Surgebinding; Feruchemy} for 9 of the 12 Investiture questions. With retrieved context it abstains when the context lacks the answer (\Bone\ 45\%). The wrong-answer rate drops to 17\% with text and 7\% with the graph. Only 1\% of \Bone's answers and none of \Sone's are unsupported by the context.
+
+\paragraph{Why text retrieval fails on KG questions.} Only 31 of the 79 test topics have any description. Even when one exists, it rarely states the relation asked. For example, the book of first appearance is never in the text, so \Bone\ scores 0.00 on that template. On quote questions the quote is retrieved (retrieval hit 1.0), but its text does not say who spoke it; the speaker is a graph link (\texttt{spokenBy}). Text is strongest where a biography happens to state a 2-hop fact directly (``a member of the Guild in Lossand on Taldain'').
+
+\paragraph{Linking is not the bottleneck.} Linking finds the gold topics of every question (all 120), adding only 0.04 extra entities per question. Gold linking adds +0.014 overall, which is not significant ($p = 0.26$). This should not be over-read: the template questions use the graph's exact names (Section~\ref{sec:limits}).
+
+\subsection{Difficulty groups}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, width=\columnwidth, height=4.4cm, bar width=5pt,
+  ymin=0, ymax=1.05, ylabel={strict score}, ylabel style={font=\scriptsize},
+  symbolic x coords={1-hop,2-hop,single,set,head,torso},
+  xtick=data, tick label style={font=\scriptsize}, xticklabel style={text height=1.5ex},
+  legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},
+  error bars/y dir=both, error bars/y explicit,
+  error bars/error bar style={black, line width=0.4pt},
+  enlarge x limits=0.1]
+\addplot+[fill=gray!25, draw=gray!70] coordinates {
+  (1-hop,0.026) -= (0,0.026) += (0,0.034)
+  (2-hop,0.117) -= (0,0.087) += (0,0.113)
+  (single,0.114) -= (0,0.084) += (0,0.116)
+  (set,0.038) -= (0,0.038) += (0,0.052)
+  (head,0.156) -= (0,0.106) += (0,0.124)
+  (torso,0.038) -= (0,0.038) += (0,0.082)};
+\addplot+[fill=gray!60, draw=gray!90] coordinates {
+  (1-hop,0.214) -= (0,0.124) += (0,0.126)
+  (2-hop,0.275) -= (0,0.125) += (0,0.135)
+  (single,0.343) -= (0,0.143) += (0,0.167)
+  (set,0.166) -= (0,0.086) += (0,0.104)
+  (head,0.244) -= (0,0.144) += (0,0.156)
+  (torso,0.295) -= (0,0.155) += (0,0.175)};
+\addplot+[fill=black!85, draw=black] coordinates {
+  (1-hop,0.949) -= (0,0.079) += (0,0.051)
+  (2-hop,0.756) -= (0,0.116) += (0,0.104)
+  (single,0.943) -= (0,0.083) += (0,0.057)
+  (set,0.778) -= (0,0.108) += (0,0.102)
+  (head,0.869) -= (0,0.119) += (0,0.101)
+  (torso,0.885) -= (0,0.115) += (0,0.085)};
+\legend{\Bzero, \Bone, \Sone}
+\end{axis}
+\end{tikzpicture}
+\caption{Test scores by group, KG questions only (n = 39/40, 35/44, 30/26), with 95\% bootstrap intervals. The tail group (n = 6) is omitted: every system scores all 0 or all 1 there, so its interval is meaningless.}
+\label{fig:groups}
+\end{figure}
+
+Figure~\ref{fig:groups} breaks the KG questions down by difficulty. \Sone\ loses accuracy on 2-hop questions (0.949 $\rightarrow$ 0.756; difference +0.19 [+0.06, +0.33], $p = 0.005$) and on list answers (0.943 $\rightarrow$ 0.778; $p = 0.012$). Its evidence recall is about 1.0 in both groups, so the drop comes from reading, not retrieval. \Bzero's higher 2-hop score is not significant ($p = 0.075$), which fits default guessing: the answers to the 2-hop world questions are often the worlds the model guesses anyway. Popularity behaves as expected for the closed-book model (head 0.156 vs.\ torso 0.038), but no head-vs-torso difference is significant for any system. \Bone\ does not beat \Bzero\ significantly on head entities (+0.09, $p = 0.27$), but it does on torso entities (+0.26, $p = 0.001$). Memory partly makes up for missing retrieval exactly where the entities are famous, as reported by Mallen et al.~\shortcite{mallen2023trust}. With 26--30 questions per group, we treat this as suggestive.
+
+\subsection{Error analysis}
+\Sone's retrieval is close to perfect on test KG questions: retrieval hit 1.00, evidence recall 0.99, no retrieval errors. Its prompts are also short: a median of 328 tokens against 829 for \Bone\ (over all 120 questions). All 17 imperfect KG answers are therefore reader errors. We classified them by hand (Table~\ref{tab:examples}):
+\begin{itemize}
+\item \emph{over-listing} in intersection questions (6): the model outputs the union instead of the intersection;
+\item \emph{extra items} (6): correct answers padded with a wrong one;
+\item \emph{failed chaining or abstention} (4): including both grandparent questions;
+\item \emph{granularity} (1): the relation name instead of its value.
+\end{itemize}
+On the 16 text-only questions, \Sone\ correctly abstains 11 times. Four times, however, it assembles a plausible distractor from unrelated facts in its context. This is the KG analogue of hallucination: every word is ``supported'', but the answer is wrong.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}p{4.6cm}p{1.6cm}p{2.5cm}p{2.0cm}p{5.1cm}@{}}
+\toprule
+Question & Gold & \Bzero\ / \Bone & \Sone & What happened \\
+\midrule
+Homeworld of the character who said ``Life before death. Strength before weakness. Journey before destination.''? & Roshar & Scadrial; Shardbearer; \dots\ / Scadrial; Bridge Four & \textbf{Roshar} & 2-hop success. The series' most famous quote, yet memory fails; \Sone\ links the quote and reads \fact{quote}{spoken by}{Kaladin}. \\
+Who killed Dallet? \emph{(text-only)} & Helaran Davar & Kelsier / \textbf{Helaran Davar} & unknown & Fact only in a biography: \Bone\ finds it, \Sone\ correctly abstains. \\
+\midrule
+Who are the grandparents of Maxillium Ladrian? & Jackstom Harms & Taravangian; Vstim / unknown & Steris Harms; Waxillium Ladrian & \emph{Failed chaining:} both hops were in context (\dots\ \fact{Steris Harms}{has parent}{Jackstom Harms}); the model returned the parents. \\
+Which members of `Mason's Guild' have Taldain as their homeworld? & Karmat, Khyan, Trell & Susebron; Jasnah / unknown & 34 names incl.\ the 3 gold & \emph{Over-listing:} union of both conditions, not their intersection (recall 1.0, precision 0.09). \\
+Homeworld of the character who said ``You cannot have my pain! I did kill the people of Rathalas\dots''? & Roshar & Nalthis / Rathalas & Rathalas; Roshar & \emph{Extra item} copied from the question itself; linking and retrieval were correct. \\
+Who is the honorspren Ethenia bonded to? \emph{(text-only)} & Leyten & Dalinar Kholin / \textbf{Leyten} & Kaladin & \emph{Plausible distractor:} combines \fact{Ethenia}{practices investiture}{Windrunner} with \fact{Wind and Truth}{point-of-view character}{Kaladin}. \\
+\bottomrule
+\end{tabular}
+\caption{Test examples. Top: successes. Bottom: typical \Sone\ errors, one per category. Bold marks correct answers.}
+\label{tab:examples}
+\end{table*}
+
+\subsection{Limitations}
+\label{sec:limits}
+\begin{itemize}
+\item \emph{Home advantage.} The KG questions come from the same graph that \Sone\ retrieves from, and use its exact names. Linking is therefore easy, and retrieval is aligned with how the questions were built. The text-only questions and the gold-linking ablation only partly offset this. A fair test would need questions written independently of the graph.
+\item \emph{Small benchmark.} The test set is small (95 questions; text-only 16; tail 6), and the intervals are wide. Questions from the same template are correlated, so the intervals are probably somewhat too narrow.
+\item \emph{One run per system.} Each system was run once. GPU inference is not perfectly deterministic (5 of 6 repeated answers were identical in a spot check), and run-to-run variance is not in the intervals.
+\item \emph{Annotation and scope.} Only one reader model was tested. A single annotator wrote the text-only questions and checked the dev split, and gold answers inherit errors from the fan-wiki source.
+\end{itemize}
+
+%=======================================================================
+\section{Conclusions and Future Work}
+%=======================================================================
+
+We lifted a noisy, scraped dataset into a validated RDF/OWL graph. Most of the work was in entity resolution, which removed every dangling reference. On a benchmark that includes questions only text can answer, grounding a small LLM in the graph beats text retrieval from the same source by a wide and significant margin on structured questions. It also cuts hallucination from 86\% to 7\%. Text retrieval remains necessary for facts that never made it into the tables. Once the graph supplies the right facts (evidence recall 0.99), the bottleneck moves to the 8B reader, which struggles to compose two facts and to intersect lists. The main difficulties were the data quality of the source, which no structural check fully catches, and building an evaluation that does not simply favour our own graph.
+
+\paragraph{Future work.}
+\begin{itemize}
+\item \emph{A hybrid system} that combines graph facts and text passages, since the two sources are complementary.
+\item \emph{Moving composition out of the LLM:} SPARQL-executed intersections and chains, or path-constrained decoding~\cite{luo2025gcr}.
+\item \emph{A fairer benchmark:} paraphrased, independently written questions that stress linking.
+\item \emph{A larger reader,} and repeated runs.
+\item \emph{A QA ablation on the original vs.\ the cleaned graph,} to measure directly how much cleaning matters.
+\item \emph{A hybrid lifting pipeline,} with Python for resolution and RML for the final triple generation.
+\end{itemize}
+
+\section*{Use of Generative AI}
+Claude Code (Anthropic) assisted with writing and documenting the pipeline code, the validation and evaluation scripts, the analysis and the drafting of this report. The author directed the work, made the design decisions, reviewed all code and outputs, checked the dev gold answers by hand, and is responsible for all content.
+
+\bibliographystyle{named}
+\bibliography{references}
+
+\end{document}
