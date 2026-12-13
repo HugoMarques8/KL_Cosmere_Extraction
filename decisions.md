@@ -155,7 +155,7 @@ Measured with `src/validate_kg.py` on each version of the graph:
 
 - The original's 1,969 dangling references: 1,637 untyped `entity/` nodes (organizations and magic terms), 328 book links, 4 planet links.
 - The triple count fell in the second version because `NATIVE_OF` and `IS_WORLDHOPPER` duplicates merged with existing facts, even though new data (magic systems) was added.
-- **Planned ablation:** run the QA pipeline on the original graph vs the fixed graph to measure whether cleaning improves QA quality.
+- **Planned ablation, not done:** running the QA pipeline on the original vs the fixed graph, to measure whether cleaning improves QA. Dropped for time; listed as future work (§8).
 
 ---
 
@@ -237,7 +237,7 @@ Dev split (25): 0.160. Summary JSONs: `reports/b0-v2_llama3.1-8b/eval_b0-v2_llam
 5. 2-hop scores higher than 1-hop (0.117 vs 0.036): an artefact, not reasoning. `member_org_world` answers are mostly Roshar/Nalthis, which the model guesses by default, and some 1-hop types (homeworld, introduced_in) are pure long-tail lookups. Do not interpret it as "B0 reasons better over 2 hops".
 
 **Caveats:**
-- **Not fully deterministic:** re-asking 6 questions with identical settings gave 5 / 6 identical answers (GPU floating-point non-determinism in llama.cpp). The saved raw outputs are the authoritative record. **To do (uncertainty analysis):** run each system 3× and report mean ± spread.
+- **Not fully deterministic:** re-asking 6 questions with identical settings gave 5 / 6 identical answers (GPU floating-point non-determinism in llama.cpp). The saved raw outputs are the authoritative record. **Repeated runs were not done** (time). The uncertainty analysis covers question sampling only (§7g); run-to-run variance is listed as a limitation (§8).
 - **Investiture granularity:** gold answers use the dataset's practitioner types ("Windrunner"); a magic-system answer ("Surgebinding") is related but scored as wrong. It made no difference for B0 (it answered "Surgebinding; Feruchemy" regardless), but mention it as a limitation of the gold answers.
 - Abstention detection was broadened after inspecting outputs (`ABSTAIN_PATTERNS`, e.g. "I'm not familiar with…"). This changes only how answers are classified, never the answers themselves, and is applied identically to every system.
 
@@ -359,7 +359,7 @@ Dev: S1 0.819 (KG 0.975). S1 on test KG questions: retrieval hit 1.00, evidence 
 1. **The graph is decisive for structured questions:** KG questions 0.245 (B1) → 0.851 (S1), and S1 also beats B1 overall (0.330 → 0.718) despite scoring ~0 on the text-only questions.
 2. **Multi-hop and lists are still harder, but far less than for text.** Overall S1 looks better on 2-hop (0.756) than 1-hop (0.691), but that is an artefact: all 16 text-only questions are 1-hop/single. **On KG questions alone: 1-hop 0.949 vs 2-hop 0.756; single 0.943 vs set 0.778.** The drop is the reader (evidence recall is ~1.0 on both): composing two facts and filtering lists is where the 8B model fails. Always report hop/answer-type groups on KG questions only, or the text questions distort them; this also applies to B0's "2-hop > 1-hop" artefact noted in 7c.
 3. **The two retrieval sources are complementary:** text-only questions are B1 0.750 vs S1 0.062, and the reverse holds on KG questions. This motivates S2 (hybrid).
-4. **Linking is not the bottleneck on this set:** gold-linked is only +0.014, and the differences are two questions with slightly different contexts plus GPU nondeterminism. Expected, since questions use exact names (see caveat above).
+4. **Linking is not the bottleneck on this set:** gold-linked is only +0.014 and not significant (p = 0.26, §7g), and the differences are two questions with slightly different contexts plus GPU nondeterminism. Expected, since questions use exact names (see caveat above).
 5. **Remaining errors are all reader (LLM) errors** (evidence recall 0.99, no retrieval errors on KG questions). Of 17 imperfect KG answers:
    - **Over-listing in intersection questions (6):** lists every member or every Roshar native in the context instead of the intersection; precision suffers.
    - **Extra items (6):** e.g. "Words of Radiance; The Way of Kings", or "Rathalas; Roshar".
@@ -387,7 +387,7 @@ With the mixed groups, B1 seems to find 1-hop easier and S1 seems to find 2-hop 
 - An S1 finding was drafted the wrong way ("better on 2-hop") and corrected before being logged.
 - B0's conclusions stand on KG questions only: head 0.156 → tail 0.000, and 2-hop > 1-hop remains a default-guess artefact.
 
-**Caveat:** on KG questions the popularity groups are small (tail n = 6), and 17 intersection questions have no single topic and so no popularity tag. Popularity differences there are suggestive only; the uncertainty analysis (bootstrap) should come before any claim.
+**Caveat:** on KG questions the popularity groups are small (tail n = 6), and 17 intersection questions have no single topic and so no popularity tag. Popularity differences there are suggestive only. **Resolved in §7g:** no head-vs-torso difference is significant for any system, and the tail group supports no claim.
 
 ## 7g. Uncertainty analysis: bootstrap over questions (2026-12-13)
 
@@ -444,6 +444,37 @@ With the mixed groups, B1 seems to find 1-hop easier and S1 seems to find 2-hop 
 
 ---
 
+## 7h. Qualitative examples for the paper (test split, 2026-12-13)
+
+**How they were chosen:** from the saved raw answers (`results/<run>/<run>.jsonl`) and their per-question grounding flags. One example per finding or error category, preferring short questions. Every claim below was checked against the S1 context that was actually given to the model.
+
+**Good results**
+
+| Id | Question | Gold | B0 | B1 | S1 | Shows |
+|---|---|---|---|---|---|---|
+| kg-081 | Homeworld of the character who said "Life before death. Strength before weakness. Journey before destination."? | Roshar | Scadrial; Shardbearer; Wax and Wayne series | Scadrial; Bridge Four | **Roshar** | 2-hop success through quote linking. The quote is the most famous in the series (Kaladin's), yet closed-book memory fails, and BM25 retrieves the wrong passages. S1's context had "the quote … — spoken by — Kaladin" (1.00 evidence recall). |
+| kg-057 | On which world is the organization that Gyundok belongs to based? | Komashi | Roshar; Natanatan | Nalthis | **Komashi** | A clean 2-hop chain over 10 facts: Gyundok → member of → Institute of Mechanical Solutions → in world → Komashi. A tail-like entity no other system gets. |
+| text-015 | Who killed Dallet? | Helaran Davar | Kelsier | **Helaran Davar** | Unknown | The other direction: a fact only in a biography. B1 answers it, and S1 correctly abstains, since there is no such triple. |
+
+**Bad results (S1's error categories, §7e finding 5)**
+
+| Id | Question | Gold | S1 answer | Category | What happened |
+|---|---|---|---|---|---|
+| kg-078 | Who are the grandparents of Maxillium Ladrian? | Jackstom Harms | Steris Harms; Waxillium Ladrian | Failed chaining | The context had both hops ("Maxillium — has parent — Steris Harms" and "Steris Harms — has parent — Jackstom Harms"). The model answered the *parents*: it read one hop and stopped. |
+| kg-091 | Which members of 'Mason's Guild' have Taldain as their homeworld? | Karmat, Khyan, Trell (Taldain) | 34 names: the 3 gold + 31 other Taldain natives or guild members from the context | Over-listing | An intersection question: the model output the union of "member of Mason's Guild" and "homeworld Taldain" instead of filtering. Recall 1.0, precision 0.09, F1 0.16. kg-088 and kg-093 are the same (34 and 40 names). |
+| kg-083 | Homeworld of the character who said "You cannot have my pain! I did kill the people of Rathalas…"? | Roshar | Rathalas; Roshar | Extra item | Linking and retrieval were right (spoken by Dalinar Kholin). The extra item, "Rathalas", was copied from the *question*, not the context. |
+| kg-035 | What forms of Investiture does Karata practice? | Elantrian | Investiture | Granularity | The context had "Karata — practices investiture — Elantrian". The model echoed the relation name. |
+| text-016 | Who is the honorspren Ethenia bonded to? | Leyten | Kaladin | Plausible distractor | The answer is not in the graph. The context held "Ethenia — practices — Windrunner" and "Wind and Truth — point-of-view character — Kaladin", and the model combined them into a plausible guess. It is "supported" (Kaladin is in the context) but wrong. 4/16 text questions fail this way (Kaladin twice, Steris Harms, Bridge Four); 11 are abstentions. |
+
+**B0 and scoring**
+
+| Example | Shows |
+|---|---|
+| B0 answers "Nalthis" to 7/8 homeworld questions and "Surgebinding; Feruchemy" to 9 Investiture questions | Default guessing instead of abstaining (§7c finding 4). This is the 86% "wrong" rate seen from the inside. |
+| text-006 "What was Galladon's occupation before he became an Elantrian?" → B1 "Farmer from Duladel." (gold: farmer). Strict 0, lenient 1. Same for text-003, "Szeth under the orders of the Parshendi." | Why both strict and lenient are reported. Strict exact match punishes correct but wordy answers, which explains B1's text-only score of 0.750 strict vs 0.875 lenient. |
+
+---
+
 ## 8. Known limitations (to report honestly)
 
 - Some organizations may still be duplicates: `Skybreaker` vs `Order of Skybreakers`; Radiant orders folded into `Knights Radiant` without recording which order.
@@ -453,6 +484,9 @@ With the mixed groups, B1 seems to find 1-hop easier and S1 seems to find 2-hop 
 - Biography coverage ~40%, planet descriptions 6 / 51 (§2).
 - Single homeworld per character; time is modelled only as current/former.
 - Bias in the evaluation design: questions generated from KG templates favour the KG system, so add questions only the text can answer and say so in the paper.
+- **Uncertainty covers question sampling only** (§7g): no repeated runs, so LLM run-to-run variance (5/6 identical in a spot check) is not in the intervals. Questions from the same template are correlated, so the intervals are probably somewhat narrow.
+- **One reader model** (Llama 3.1 8B). S1's remaining errors are reader errors (§7e, §7h), so a larger model would likely change the S1 picture more than the B0/B1 one. Not tested.
+- **Not done:** the original-vs-fixed graph QA ablation (§7), the S2 hybrid, dense retrieval, and questions written independently of the graph.
 - **The LLM's own knowledge:** Cosmere is popular, so Llama may answer many questions without retrieval. Frame the comparison as the model's own memory vs retrieved context (link to the brief's "knowledge conflict" topic); hallucination/faithfulness metrics separate the systems even when accuracy is similar.
 
 ---

@@ -182,7 +182,7 @@ All systems use `llama3.1:8b` through Ollama (`src/llm.py`): temperature 0, seed
 ## 5. Reproducing everything
 
 ### Requirements
-- Python 3.10+ (developed on 3.13), with the packages in `requirements.txt` (`kagglehub`, `pandas`, `rdflib`).
+- Python 3.10+ (developed on 3.13), with the packages in `requirements.txt` (`kagglehub`, `numpy`, `pandas`, `rdflib`).
 - [Ollama](https://ollama.com) with `llama3.1:8b` for steps 5–8. Developed on an RTX 5060 with 8 GB; one system answers the 120 questions in about 1–2 minutes.
 
 ```bash
@@ -278,6 +278,7 @@ A **run** is named `<system>-<prompt version>[-<setting>]_<model>`, e.g. `b1-v1-
 - [x] Evaluation set: 120 questions, dev/test, manual review of dev
 - [x] Scoring with grounding metrics; B0, B1 and S1 tuned on dev and run on test
 - [x] Uncertainty: bootstrap confidence intervals and paired tests (`bootstrap.py`)
-- [ ] Error analysis write-up and final report (IJCAI format, due 2026-12-12)
+- [x] Error analysis: S1 error categories and qualitative examples (`decisions.md` §7e, §7h)
+- [ ] Final report (IJCAI format, due 2026-12-12) and presentation
 - [ ] Optional: **S2**, a hybrid of graph facts and text passages; dense retrieval
 - [ ] Not lifted from the dataset: shards, metals, Radiant orders, artifacts

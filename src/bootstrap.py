@@ -167,7 +167,7 @@ def main():
         print(f"  {tag + label + f' (n={len(pos)})':30}" + "  ".join(f"{c:>20}" for c in cells))
     print("  columns: " + " | ".join(names))
 
-    print(f"\nPaired differences (A - B), 95% CI and two-sided p\n")
+    print("\nPaired differences (A - B), 95% CI and two-sided p\n")
     print(f"  {'':30}" + "".join(f"{p:>32}" for p, _, _ in PAIRS))
     for row in out["rows"]:
         tag = ("! " if row["small"] else "") + ("KG " if row["kg_only"] else "")
@@ -178,7 +178,7 @@ def main():
 
     # 3: within-system contrasts. The two groups are disjoint sets of
     # questions, so each is resampled independently (unpaired).
-    print(f"\nWithin-system contrasts on KG questions (A - B), 95% CI and p\n")
+    print("\nWithin-system contrasts on KG questions (A - B), 95% CI and p\n")
     print(f"  {'':22}" + "".join(f"{n:>34}" for n in names))
     for label, field, va, vb in CONTRASTS:
         pa = np.array([k for k, r in enumerate(meta) if in_row(r, field, va, True)])
